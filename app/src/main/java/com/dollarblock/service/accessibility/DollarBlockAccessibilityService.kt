@@ -16,6 +16,7 @@ import com.dollarblock.domain.model.BlockReason
 import com.dollarblock.domain.repository.EventsRepository
 import com.dollarblock.domain.repository.MonitoredAppRepository
 import com.dollarblock.feature.blocking.BlockActivity
+import com.dollarblock.service.monitoring.GuardWatcher
 import com.dollarblock.service.nudge.NudgeEngine
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.CoroutineScope
@@ -46,6 +47,7 @@ class DollarBlockAccessibilityService : AccessibilityService() {
     @Inject lateinit var limitWarningNotifier: LimitWarningNotifier
     @Inject lateinit var notificationPreferences: NotificationPreferences
     @Inject lateinit var nudgeEngine: NudgeEngine
+    @Inject lateinit var guardWatcher: GuardWatcher
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val handler = Handler(Looper.getMainLooper())
@@ -75,6 +77,8 @@ class DollarBlockAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         Log.i(TAG, "Service connected")
+        // Livro-razão (E28): a Acessibilidade acabou de voltar — registra a guarda religada.
+        scope.launch { runCatching { guardWatcher.check() } }
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {

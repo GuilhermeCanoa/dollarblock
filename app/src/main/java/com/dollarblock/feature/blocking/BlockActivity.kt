@@ -51,8 +51,12 @@ import com.dollarblock.data.local.prefs.deviceCurrency
 import com.dollarblock.data.repository.PricingRepository
 import com.dollarblock.domain.model.AppCurrency
 import com.dollarblock.domain.model.MoneyFormat
+import com.dollarblock.domain.model.BlockExit
+import com.dollarblock.domain.model.LedgerSource
+import com.dollarblock.domain.model.LedgerType
 import com.dollarblock.domain.model.PaymentMethod
 import com.dollarblock.domain.repository.EventsRepository
+import com.dollarblock.domain.repository.LedgerRepository
 import com.dollarblock.feature.blocking.payment.GooglePayConfig
 import com.dollarblock.feature.blocking.payment.PaymentApiClient
 import com.dollarblock.feature.blocking.payment.PaymentConfig
@@ -120,6 +124,9 @@ class BlockActivity : AppCompatActivity() {
     @Inject
     lateinit var celebrationPreferences: CelebrationPreferences
 
+    @Inject
+    lateinit var ledgerRepository: LedgerRepository
+
     /** A estatística desta abertura (E27); null até os dados chegarem, depois do 1º frame. */
     private val blockStat = MutableStateFlow<BlockStatShown?>(null)
 
@@ -180,6 +187,7 @@ class BlockActivity : AppCompatActivity() {
                 }
                 Activity.RESULT_CANCELED -> {
                     onPaymentEvent(PaymentEvent.Cancelled)
+                    logDecision(LedgerType.BLOCK_PAY_CANCELED)
                     toast(R.string.pay_cancelled)
                 }
                 AutoResolveHelper.RESULT_ERROR -> {
@@ -234,7 +242,10 @@ class BlockActivity : AppCompatActivity() {
         onBackPressedDispatcher.addCallback(
             this,
             object : OnBackPressedCallback(true) {
-                override fun handleOnBackPressed() = goHome()
+                override fun handleOnBackPressed() {
+                    logLeft(BlockExit.BACK)
+                    goHome()
+                }
             },
         )
 
@@ -264,7 +275,10 @@ class BlockActivity : AppCompatActivity() {
                     onSimulatePayment = { onPaymentSuccess(PaymentMethod.SIMULATED) },
                     onCourtesyUnlock = ::onCourtesyUnlock,
                     onKeepMoney = ::onKeepMoney,
-                    onExit = ::goHome,
+                    onExit = {
+                        logLeft(BlockExit.EXIT)
+                        goHome()
+                    },
                     stat = stat,
                     onStatClick = ::openFromStat,
                 )
@@ -318,6 +332,7 @@ class BlockActivity : AppCompatActivity() {
                 if (cancelled) {
                     // Desistência não é erro: continua sendo bloqueio normal.
                     onPaymentEvent(PaymentEvent.Cancelled)
+                    logDecision(LedgerType.BLOCK_PAY_CANCELED)
                     toast(R.string.pay_cancelled)
                 } else {
                     onPaymentError()
@@ -339,6 +354,7 @@ class BlockActivity : AppCompatActivity() {
     private fun startPayment() {
         // Nova tentativa limpa o estado de falha; se falhar de novo, onPaymentError o religa.
         onPaymentEvent(PaymentEvent.PayClicked)
+        logDecision(LedgerType.BLOCK_PAY_TAPPED, newValue = billingManager?.priceAmount ?: dayPassPrice.value)
         when (PaymentConfig.PROVIDER) {
             PaymentProvider.PLAY_BILLING -> startPlayBillingPayment()
             PaymentProvider.STRIPE_GOOGLE_PAY -> startGooglePayPayment()
@@ -427,6 +443,7 @@ class BlockActivity : AppCompatActivity() {
      */
     private fun onPaymentError() {
         onPaymentEvent(PaymentEvent.Error)
+        logDecision(LedgerType.BLOCK_PAY_FAILED)
         toast(R.string.pay_error)
     }
 
@@ -507,6 +524,7 @@ class BlockActivity : AppCompatActivity() {
      * janela de [CelebrationPolicy.INTERVAL_MS] desde o último; senão vai ao launcher.
      */
     private fun onKeepMoney() {
+        logLeft(BlockExit.KEEP_MONEY)
         if (!celebrationDue) {
             goHome()
             return
@@ -516,6 +534,7 @@ class BlockActivity : AppCompatActivity() {
 
     /** Toque na estatística (E27, P3): abre o app onde o número mora. */
     private fun openFromStat(target: BlockStatTarget) {
+        logLeft(BlockExit.STAT)
         openApp(
             when (target) {
                 BlockStatTarget.HOME -> AppLaunchRequest(TopLevelDestination.HOME)
@@ -529,6 +548,24 @@ class BlockActivity : AppCompatActivity() {
         startActivity(AppLaunchRequest.intent(this, request))
         finish()
     }
+
+    /**
+     * Momento de decisão na tela de bloqueio → livro-razão (E28). Escrita sem esperar: a
+     * tela costuma fechar logo em seguida.
+     */
+    private fun logDecision(type: LedgerType, newValue: String? = null) {
+        if (targetPackage.isEmpty()) return
+        ledgerRepository.post(
+            type = type,
+            source = LedgerSource.BLOCK_SCREEN,
+            packageName = targetPackage,
+            appLabel = appLabel,
+            newValue = newValue,
+        )
+    }
+
+    /** Saiu da tela sem pagar, e por onde. */
+    private fun logLeft(exit: BlockExit) = logDecision(LedgerType.BLOCK_LEFT, exit.name)
 
     private fun goHome() {
         startActivity(

@@ -11,6 +11,9 @@ import com.dollarblock.data.local.prefs.MoneyPreferences
 import com.dollarblock.domain.model.MoneySettings
 import com.dollarblock.domain.model.MonthWallet
 import com.dollarblock.domain.repository.EventsRepository
+import com.dollarblock.domain.model.LedgerSource
+import com.dollarblock.domain.model.LedgerType
+import com.dollarblock.domain.repository.LedgerRepository
 import com.dollarblock.domain.repository.MoneySummaryRepository
 import com.dollarblock.domain.repository.MonitoredAppRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -20,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
@@ -52,6 +56,7 @@ class HomeViewModel @Inject constructor(
     eventsRepository: EventsRepository,
     moneySummaryRepository: MoneySummaryRepository,
     blockPreferences: BlockPreferences,
+    private val ledgerRepository: LedgerRepository,
 ) : ViewModel() {
 
     private val activity = combine(
@@ -113,7 +118,19 @@ class HomeViewModel @Inject constructor(
 
     /** Salva o salário líquido mensal; null volta para a referência padrão. */
     fun setMonthlySalary(value: Double?) {
-        viewModelScope.launch { moneyPreferences.setMonthlySalary(value) }
+        viewModelScope.launch {
+            val previous = moneyPreferences.monthlySalary.first()
+            moneyPreferences.setMonthlySalary(value)
+            // Livro-razão (E28): o salário define o preço do minuto do passado também.
+            if (previous != value) {
+                ledgerRepository.record(
+                    type = LedgerType.SALARY_SET,
+                    source = LedgerSource.HOME,
+                    oldValue = previous?.toString(),
+                    newValue = value?.toString(),
+                )
+            }
+        }
     }
 
     /** Encerra o destaque de primeira vez do campo de salário; não volta a aparecer. */

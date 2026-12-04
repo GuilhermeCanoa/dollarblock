@@ -1,5 +1,6 @@
 package com.dollarblock.feature.statistics
 
+import com.dollarblock.domain.ledger.DayConfig
 import com.dollarblock.domain.model.AppDay
 import com.dollarblock.domain.model.PaymentMethod
 import com.dollarblock.domain.model.UnlockDay
@@ -35,10 +36,22 @@ enum class DayTone(val severity: Int) {
 /** App monitorado reduzido ao que o calendário precisa. */
 data class CalendarApp(
     val packageName: String,
+    /** Limite atual. Só vale para todos os dias quando não há [config] (sem livro-razão). */
     val dailyLimitMinutes: Int?,
     /** Dia local em que o app passou a ser monitorado; antes dele, o dado vem do backfill. */
     val firstMonitoredDay: Long,
-)
+    /**
+     * Configuração reconstruída do livro-razão (E28): o limite e o monitoramento de cada dia.
+     * Com ela, trocar o limite hoje não recolore o passado.
+     */
+    val config: DayConfig? = null,
+) {
+    /** Limite pelo qual [day] é julgado. */
+    fun limitOn(day: Long): Int? = if (config != null) config.limitOn(day) else dailyLimitMinutes
+
+    /** O app contou naquele dia (monitorado em algum momento dele). */
+    fun countsOn(day: Long): Boolean = config?.monitoredOn(day) ?: true
+}
 
 /** Desfecho de um dia inteiro (todos os apps). */
 data class CalendarDay(
@@ -54,7 +67,8 @@ object StatementCalendar {
     /**
      * Desfecho de [app] em [day]. A precedência segue o que de fato aconteceu: um recibo
      * (pago ou grátis) decide; senão um bloqueio sem recibo é "aguentou"; senão vale a
-     * comparação do uso com o limite atual (o limite não tem histórico — ver spec E24).
+     * comparação do uso com o limite **daquele dia** ([CalendarApp.limitOn], livro-razão E28).
+     * Dia em que o app não estava monitorado não entra na conta.
      */
     fun appTone(
         app: CalendarApp,
@@ -64,10 +78,12 @@ object StatementCalendar {
         blocked: Boolean,
         unlockMethod: String?,
     ): DayTone {
-        val limit = app.dailyLimitMinutes ?: return DayTone.EMPTY
         if (day > today) return DayTone.EMPTY
+        // Um recibo ou um bloqueio são fatos do dia: valem mesmo se o limite foi removido depois.
         if (unlockMethod != null) return if (PaymentMethod.isFree(unlockMethod)) DayTone.FREE else DayTone.PAID
         if (blocked) return DayTone.HELD
+        if (!app.countsOn(day)) return DayTone.EMPTY
+        val limit = app.limitOn(day) ?: return DayTone.EMPTY
         val beforeMonitoring = day < app.firstMonitoredDay
         // Antes do monitoramento só há dado se o backfill achou uso; sem linha, não há o que dizer.
         val used = usedMillis ?: if (beforeMonitoring) return DayTone.EMPTY else 0L

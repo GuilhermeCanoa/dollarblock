@@ -194,7 +194,7 @@ Production (`pk_live_`/`sk_live_`, `ENVIRONMENT_PRODUCTION`, merchantId, key out
 
 ### Room schema
 
-`DollarBlockDatabase` is at **version 4** (`MonitoredAppEntity` gained `createdAt` in v2, `usageBaselineMillis` was added in v2 and dropped again in v4 — usage is always 100% of the device's raw `UsageStatsManager`/`UsageEvents` measurement, no DollarBlock-side baseline/adjustment).
+`DollarBlockDatabase` is at **version 5** (`MonitoredAppEntity` gained `createdAt` in v2, `usageBaselineMillis` was added in v2 and dropped again in v4 — usage is always 100% of the device's raw `UsageStatsManager`/`UsageEvents` measurement, no DollarBlock-side baseline/adjustment; v5 added the `ledger_events` ledger, E28). Schemas are exported to `app/schemas/` — a new version needs a migration plus a case in `DatabaseMigrationTest`.
 
 | Entity | PK | Notes |
 |---|---|---|
@@ -202,6 +202,9 @@ Production (`pk_live_`/`sk_live_`, `ENVIRONMENT_PRODUCTION`, merchantId, key out
 | `DailyUsageEntity` | `id` | Unique index on `(packageName, epochDay)` |
 | `BlockEventEntity` | `id` | One row per blocking trigger |
 | `UnlockEventEntity` | `id` | FK to `BlockEvent`; holds `penaltyAmount` (simulated) + `unlockUntil` |
+| `LedgerEventEntity` | `id` | **Append-only** ledger (E28): every config change and block-screen decision. Never UPDATE/DELETE. Read through `ConfigTimeline`/`AppConfigHistory` (domain/ledger) — e.g. the Statement judges each day by *that day's* limit |
+
+**Ledger rule (E28):** any new user-facing setting that changes how the past is judged (limits, monitoring, price inputs) must record a `LedgerEvent` via `LedgerRepository` in the same write path. The DB (only the DB) is in Android Auto Backup, client-side encrypted; "Apagar meus dados" (`UserDataEraser`) is the user-facing reset.
 
 ### Hilt modules
 

@@ -11,7 +11,10 @@ import com.dollarblock.data.local.db.dao.EventDao
 import com.dollarblock.data.local.prefs.MoneyPreferences
 import com.dollarblock.data.usage.epochDayAt
 import com.dollarblock.data.usage.localEpochDayFlow
+import com.dollarblock.domain.ledger.ConfigTimeline
 import com.dollarblock.domain.model.AppDay
+import com.dollarblock.domain.model.LedgerEvent
+import com.dollarblock.domain.repository.LedgerRepository
 import com.dollarblock.domain.model.MoneySettings
 import com.dollarblock.domain.model.UnlockDay
 import com.dollarblock.feature.home.HomeMetrics
@@ -82,6 +85,7 @@ class StatisticsViewModel @Inject constructor(
     eventDao: EventDao,
     private val installedAppsProvider: InstalledAppsProvider,
     moneyPreferences: MoneyPreferences,
+    ledgerRepository: LedgerRepository,
 ) : ViewModel() {
 
     val period = MutableStateFlow(StatPeriod.WEEKLY)
@@ -95,16 +99,21 @@ class StatisticsViewModel @Inject constructor(
         val usage: Map<AppDay, Long>,
         val blocks: Set<AppDay>,
         val unlocks: List<UnlockDay>,
+        /** Livro-razão (E28): limite e monitoramento de cada app ao longo do tempo. */
+        val config: List<LedgerEvent>,
     )
 
     private val ledger = combine(
         dailyUsageDao.observeRange(0L, Long.MAX_VALUE),
-        monitoredAppDao.observeMonitored(),
+        // Todos, não só os monitorados: um app desativado hoje continua nos dias em que contou.
+        monitoredAppDao.observeAll(),
         eventDao.observeBlockStamps(),
         eventDao.observeUnlockReceiptsSince(0L),
-    ) { usageRows, apps, blockStamps, receipts ->
+        ledgerRepository.observeAll(),
+    ) { usageRows, apps, blockStamps, receipts, config ->
         val z = zone
         Ledger(
+            config = config,
             apps = apps,
             usage = usageRows.associate { AppDay(it.packageName, it.epochDay) to it.usedMillis },
             blocks = blockStamps.map { AppDay(it.packageName, epochDayAt(it.timestamp, z)) }.toSet(),
@@ -127,7 +136,7 @@ class StatisticsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch {
-            monitoredAppDao.observeMonitored().collect { apps ->
+            monitoredAppDao.observeAll().collect { apps ->
                 val missing = apps.map { it.packageName }.toSet() - iconCache.value.keys
                 if (missing.isNotEmpty()) {
                     iconCache.value = iconCache.value + missing.associateWith { installedAppsProvider.getIconForPackage(it) }
@@ -149,8 +158,15 @@ class StatisticsViewModel @Inject constructor(
         money: MoneySettings,
     ): StatisticsUiState {
         val z = zone
+        val histories = ConfigTimeline.byApp(ledger.config, z)
         val apps = ledger.apps.map {
-            CalendarApp(it.packageName, it.dailyLimitMinutes, epochDayAt(it.createdAt, z))
+            val history = histories[it.packageName]
+            CalendarApp(
+                packageName = it.packageName,
+                dailyLimitMinutes = it.dailyLimitMinutes,
+                firstMonitoredDay = history?.firstMonitoredDay ?: epochDayAt(it.createdAt, z),
+                config = history,
+            )
         }
         val names = ledger.apps.associate { it.packageName to it.appName }
         val rate = HomeMetrics.perMinuteRate(money.monthlySalary)
@@ -168,8 +184,10 @@ class StatisticsViewModel @Inject constructor(
         val average = if (measured.isEmpty()) null else measured.sumOf { it.usedMillis } / measured.size
         val priciest = measured.maxByOrNull { it.usedMillis }
 
-        val rows = apps.filter { it.dailyLimitMinutes != null }.map { app ->
+        val rows = apps.mapNotNull { app ->
             val tones = StatementCalendar.appTones(app, range, today, ledger.usage, ledger.blocks, ledger.unlocks)
+            // Fica na lista quem tem limite hoje ou teve dia julgado no período.
+            if (app.dailyLimitMinutes == null && tones.all { it == DayTone.EMPTY }) return@mapNotNull null
             StatementAppRow(
                 packageName = app.packageName,
                 appName = names[app.packageName] ?: app.packageName,
@@ -188,7 +206,7 @@ class StatisticsViewModel @Inject constructor(
                 val used = ledger.usage[key] ?: 0L
                 val tone = StatementCalendar.appTones(app, day..day, today, ledger.usage, ledger.blocks, ledger.unlocks).single()
                 if (used == 0L && tone == DayTone.EMPTY) return@mapNotNull null
-                DayDetailRow(names[app.packageName] ?: app.packageName, icons[app.packageName], used, cost(used), app.dailyLimitMinutes, tone)
+                DayDetailRow(names[app.packageName] ?: app.packageName, icons[app.packageName], used, cost(used), app.limitOn(day), tone)
             }.sortedByDescending { it.usedMillis }
             DayDetail(calendarDay, detailRows, cost(calendarDay.usedMillis))
         }
@@ -205,7 +223,7 @@ class StatisticsViewModel @Inject constructor(
             priciestDay = priciest,
             priciestCost = priciest?.let { cost(it.usedMillis) },
             apps = rows,
-            hasLimits = apps.any { it.dailyLimitMinutes != null },
+            hasLimits = apps.any { it.dailyLimitMinutes != null } || rows.isNotEmpty(),
             selected = selected,
             moneySettings = money,
         )

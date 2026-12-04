@@ -53,8 +53,12 @@ que fica no seu aparelho, o que é enviado para fora e por quê.
 
 #### 2. Dados que o aplicativo acessa **e mantém apenas no seu aparelho**
 
-Para funcionar, o DollarBlock lê e armazena localmente (banco de dados interno do app, fora
-de qualquer backup em nuvem — nem o nosso, nem o backup automático do Google):
+Para funcionar, o DollarBlock lê e armazena localmente (banco de dados interno do app). Não
+há servidor do DollarBlock. Se o usuário tiver o backup do Android ligado, o banco é copiado
+para a **conta Google do próprio usuário** com criptografia do lado do cliente (Android 9+;
+no 12+ o backup é desligado se o aparelho não suporta essa criptografia), para o histórico
+sobreviver a uma reinstalação. O desenvolvedor não tem acesso a essa cópia. O usuário apaga
+tudo em Perfil → "Apagar meus dados":
 
 - **Estatísticas de uso de aplicativos** (via permissão "Acesso de uso"/Usage Access):
   tempo de tela por app e por dia, usado para calcular limites, o "prejuízo" em reais e as

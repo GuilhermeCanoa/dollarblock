@@ -1,9 +1,9 @@
 # Spec: Histórico fiel (livro-razão de configurações) + competição contra si mesmo
 
-**Status:** draft
+**Status:** in-progress (Parte A feita e validada no celular; Parte B adiada)
 **Épico:** E28
 **Data de criação:** 2026-11-26
-**Última atualização:** 2026-11-26
+**Última atualização:** 2026-12-01
 
 ---
 
@@ -206,23 +206,23 @@ Nada disso agora.
 
 ## Tarefas (F1)
 
-- [ ] T1: `LedgerEventEntity` + `LedgerDao` + `LedgerType` + migração v4→v5 com gênese
-- [ ] T2: `exportSchema = true`, schemas versionados e teste de migração
-- [ ] T3: `LedgerRepository` (+ módulo Hilt próprio); gravar em `MonitoredAppRepositoryImpl`
-      e `MoneyPreferences`
-- [ ] T4: Eventos da tela de bloqueio (R2)
-- [ ] T5: `GUARD_OFF`/`GUARD_ON` (serviço + resume)
-- [ ] T6: `ConfigTimeline` puro + testes
-- [ ] T7: `StatementCalendar` usando o contrato do dia + testes atualizados
-- [ ] T8: Smoke test verde (o bloqueio continua funcionando com as escritas novas)
-
-## Critérios de aceite (F1)
-
-- CA1: `./gradlew :app:testDebugUnitTest` verde, com testes de `ConfigTimeline` e de migração.
-- CA2: No emulador, um app com limite de 30 min tem dias passados verdes. Mudar o limite para
-  5 min hoje não recolore nenhum dia anterior.
-- CA3: Desmonitorar e remonitorar, mudar o limite e desligar a acessibilidade geram uma linha
-  cada em `ledger_events` (conferir via `adb shell run-as … sqlite3` ou log de debug).
+- [x] T1: `LedgerEventEntity` + `LedgerDao` + `LedgerType`/`LedgerSource` + migração v4→v5 com gênese (`LedgerGenesis`)
+- [x] T2: `exportSchema = true` (`app/schemas/`) + `DatabaseMigrationTest` (abre um banco v4 real com o Room atual)
+- [x] T3: `LedgerRepository` (+ `LedgerModule`); gravação em `MonitoredAppRepositoryImpl` (na mesma
+      transação), salário (`HomeViewModel`) e moeda (`ProfileViewModel`)
+- [x] T4: Eventos da tela de bloqueio (`BLOCK_PAY_TAPPED/CANCELED/FAILED`, `BLOCK_LEFT` com `BlockExit`)
+- [x] T5: `GuardWatcher` (`GUARD_OFF`/`GUARD_ON`): resume das abas, `UsageSyncWorker` e conexão do serviço
+- [x] T6: `ConfigTimeline`/`AppConfigHistory` puros + testes
+- [x] T7: `StatementCalendar` e a sequência da tela de bloqueio usam o limite do dia + testes
+- [x] T8: Auto Backup do banco (R7) + "Apagar meus dados" para o usuário final (`UserDataEraser`, `EraseDataDialog`)
+- [x] T9: Validado no celular (Galaxy S25+, debug por cima da 1.0.2, dados reais) em 2026-12-01:
+      - a migração v4→v5 preservou 55 dias de uso, 290 bloqueios e 7 recibos e gerou a gênese dos 3 apps;
+      - Chrome 61→5→61 min: o Extrato ficou idêntico ("8 de 20", Chrome 19/20), o dia 19 continuou
+        julgado por 1h01 e houve 2 `LIMIT_SET` com o uso do momento;
+      - `GUARD_ON` x3 na primeira abertura, sem duplicar nos resumes;
+      - o aviso de "Apagar meus dados" renderizou certo; o apagar em si não foi acionado no
+        celular real.
+      O smoke test de UI **não** rodou (emulador travado). Ele continua obrigatório antes de gerar versão.
 
 ## Perguntas em aberto
 
@@ -234,6 +234,28 @@ Nada disso agora.
   que a pessoa decide, e um aviso seco ali já desestimula a trapaça.
 
 ## Notas / Decisões
+
+- **Implementado (2026-12-01):**
+  - **Limite do dia:** o limite em vigor no **fim** do dia (hoje = o atual). A regra do "contrato
+    à meia-noite / renegociou / fugiu" (P1) **não** foi implementada: fica para a Parte B. Os dados
+    para ela já são gravados (`usedMillisAtEvent`, eventos de guarda, `limitChangesOn`).
+  - **Ordem no `appTone`:** recibo e bloqueio decidem antes do limite. Um dia pago continua pago
+    mesmo se o limite for removido depois.
+  - **Extrato:** passa a listar também apps desativados, nos dias em que contaram. Um app
+    **removido** some do Extrato, porque a linha em `monitored_apps` é apagada. O livro-razão
+    guarda o nome (`ConfigTimeline.lastLabels`) para recuperá-lo na Parte B.
+  - **Não gravado:** `APP_UNINSTALLED` (exigiria receiver com o app fechado) e o salário/moeda
+    da gênese (não se sabe desde quando valiam).
+  - **Guarda:** o horário é o da detecção. Antes do onboarding nada é gravado.
+- **R7 / P2 (decidido pelo usuário):** o banco entra no Auto Backup, só ele (preferências
+  fora), com criptografia do lado do cliente: `requireFlags="clientSideEncryption"` no Android 9–11
+  e `disableIfNoEncryptionCapabilities` no 12+. Isso muda a promessa do E19 ("nem o backup do
+  Google leva") e por isso os textos de sigilo foram reescritos. **A política de privacidade
+  publicada e o formulário de Segurança dos dados do Play precisam ser revistos.**
+- **Reset para o usuário:** o reset de debug virou "Apagar meus dados" no Perfil, para todos. A
+  confirmação é de segurar o botão por 1,6 s. Ele apaga banco e preferências de conta e mantém
+  tema e idioma. Roda em `NonCancellable` e limpa o onboarding por último. O livro-razão
+  recomeça com `DATA_RESET`.
 
 - Append-only e reconstrução por função pura, em vez de snapshot diário gravado por worker: o
   snapshot depende do worker rodar à meia-noite (Doze), enquanto o evento é gravado no momento

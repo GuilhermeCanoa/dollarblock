@@ -261,9 +261,15 @@
 
     <!-- Banking secrecy: data never leaves the device (no server, account or tracker) -->
     <string name="privacy_title">बैंकिंग गोपनीयता</string>
-    <string name="privacy_row_desc">आपका डेटा कभी आपके फ़ोन से बाहर नहीं जाता</string>
-    <string name="privacy_dialog_title">आपका स्टेटमेंट यहीं रहता है</string>
-    <string name="privacy_dialog_body">DollarBlock के पास आपका डेटा रखने के लिए कोई सर्वर नहीं है। न अकाउंट, न लॉगिन, न नाम, ईमेल या फ़ोन नंबर, और न कोई विज्ञापन या एनालिटिक्स ट्रैकर।\n\nसब कुछ आपके फ़ोन पर रहता है: आप हर ऐप कितनी देर चलाते हैं, आपकी तय की गई सीमाएँ और हर ब्लॉक व अनलॉक की रसीदें। Google बैकअप भी यह डेटा नहीं लेता।\n\nडे पास का शुल्क Google Play लेता है। DollarBlock आपका कार्ड कभी नहीं देखता — उसे सिर्फ़ एक \"भुगतान हो गया\" मिलता है।\n\nसब कुछ मिटाने के लिए ऐप अनइंस्टॉल करें या Android सेटिंग्स में उसका डेटा साफ़ करें। हमारी कोई कॉपी कहीं नहीं बचती, क्योंकि कभी थी ही नहीं।</string>
+    <string name="privacy_row_desc">आपका डेटा हमारे पास से नहीं गुज़रता</string>
+    <string name="privacy_dialog_title">आपका स्टेटमेंट हमारे पास से नहीं गुज़रता</string>
+    <string name="privacy_dialog_body">DollarBlock के पास आपका डेटा रखने के लिए कोई सर्वर नहीं है। न अकाउंट, न लॉगिन, न नाम, ईमेल या फ़ोन नंबर, और न कोई विज्ञापन या एनालिटिक्स ट्रैकर।
+
+आप हर ऐप कितनी देर चलाते हैं, आपकी तय की गई सीमाएँ, उनमें किया गया हर बदलाव और हर ब्लॉक व अनलॉक की रसीदें आपके फ़ोन पर रहती हैं। अगर Google बैकअप चालू है, तो इसकी एक एन्क्रिप्टेड कॉपी आपके अपने Google खाते में भी जाती है। ऐप दोबारा इंस्टॉल करने पर वही कॉपी आपका इतिहास वापस लाती है।
+
+डे पास का शुल्क Google Play लेता है। DollarBlock आपका कार्ड कभी नहीं देखता — उसे सिर्फ़ एक \"भुगतान हो गया\" मिलता है।
+
+सब कुछ मिटाने के लिए यहीं प्रोफ़ाइल में \"मेरा डेटा मिटाएँ\" इस्तेमाल करें। अगले Android बैकअप में बैकअप की कॉपी भी खाली कॉपी से बदल जाती है। हमारी कोई कॉपी कहीं नहीं बचती, क्योंकि कभी थी ही नहीं।</string>
     <string name="privacy_payment_note">शुल्क Google Play लेता है। DollarBlock आपका कार्ड कभी नहीं देखता।</string>
 
     <string name="perm_usage">इस्तेमाल की पहुँच</string>
@@ -708,4 +714,17 @@
         <item quantity="one">इस महीने %d बिल अस्वीकार</item>
         <item quantity="other">इस महीने %d बिल अस्वीकार</item>
     </plurals>
+    <string name="profile_account_section">आपका खाता</string>
+    <string name="erase_row_title">मेरा डेटा मिटाएँ</string>
+    <string name="erase_row_desc">ऐप, सीमाएँ, स्टेटमेंट और इतिहास साफ़ करता है</string>
+    <string name="erase_dialog_overline">खाता बंद करना</string>
+    <string name="erase_dialog_title">खाता बंद करें?</string>
+    <string name="erase_dialog_lead">मैनेजर वह सब फाड़ देता है जो DollarBlock ने इस फ़ोन पर रखा था:</string>
+    <string name="erase_item_apps">निगरानी वाले ऐप और सीमाएँ</string>
+    <string name="erase_item_statement">स्टेटमेंट, रसीदें और हर बदलाव का इतिहास</string>
+    <string name="erase_item_settings">वेतन, मुद्रा और रिमाइंडर</string>
+    <string name="erase_dialog_warning">इसे वापस नहीं किया जा सकता। जिन पास का भुगतान हो चुका है, वे भुगतान ही रहेंगे — रसीद फाड़ने से पैसे वापस नहीं आते।</string>
+    <string name="erase_hold">मिटाने के लिए दबाकर रखें</string>
+    <string name="erase_holding">दबाए रखें…</string>
+    <string name="erase_keep">मेरा खाता रखें</string>
 </resources>

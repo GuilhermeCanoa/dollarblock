@@ -21,8 +21,8 @@ android {
         applicationId = "com.dollarblock"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
-        versionName = "1.0.2"
+        versionCode = 15
+        versionName = "1.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -91,6 +91,11 @@ android {
             isIncludeAndroidResources = true
         }
     }
+}
+
+// Schemas do Room versionados (E28): base para testar migrações daqui em diante.
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {

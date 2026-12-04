@@ -1,5 +1,6 @@
 package com.dollarblock.feature.statistics
 
+import com.dollarblock.domain.ledger.DayConfig
 import com.dollarblock.domain.model.AppDay
 import com.dollarblock.domain.model.PaymentMethod
 import com.dollarblock.domain.model.UnlockDay
@@ -134,5 +135,31 @@ class StatementCalendarTest {
     fun `contagem dentro ignora dias vazios`() {
         val days = listOf(day(1, DayTone.WITHIN), day(2, DayTone.EMPTY), day(3, DayTone.OVER), day(4, DayTone.HELD))
         assertEquals(2 to 3, StatementCalendar.withinCount(days))
+    }
+
+    /** Configuração por dia de mentira: limite 60 até o dia 98, 10 a partir do 99; fora do ar no 97. */
+    private val history = object : DayConfig {
+        override fun limitOn(day: Long): Int? = if (day <= 98L) 60 else 10
+        override fun monitoredOn(day: Long): Boolean = day != 97L
+        override val firstMonitoredDay: Long = 95L
+    }
+    private val instaWithHistory = insta.copy(dailyLimitMinutes = 10, config = history)
+
+    @Test
+    fun `com historico o dia passado usa o limite daquele dia`() {
+        // Hoje o limite é 10, mas no dia 98 era 60: 40 min continuam dentro.
+        assertEquals(DayTone.WITHIN, tone(app = instaWithHistory, day = 98L, used = min(40)))
+        assertEquals(DayTone.OVER, tone(app = instaWithHistory, day = 99L, used = min(40)))
+    }
+
+    @Test
+    fun `dia em que o app nao estava monitorado nao entra na conta`() =
+        assertEquals(DayTone.EMPTY, tone(app = instaWithHistory, day = 97L, used = min(500)))
+
+    @Test
+    fun `recibo e bloqueio valem mesmo se o limite foi removido depois`() {
+        val removed = insta.copy(dailyLimitMinutes = null)
+        assertEquals(DayTone.PAID, tone(app = removed, used = min(90), unlock = PaymentMethod.PLAY_BILLING))
+        assertEquals(DayTone.HELD, tone(app = removed, used = min(90), blocked = true))
     }
 }

@@ -37,4 +37,9 @@ class PermissionNagPreferences @Inject constructor(
             it[lastMissingKey] = missing
         }
     }
+
+    /** Apaga tudo (reset de dados do usuário). */
+    suspend fun reset() {
+        dataStore.edit { it.clear() }
+    }
 }

@@ -1,14 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sigilo bancário (Android 12+): nada do DollarBlock vai para o backup em nuvem do
-     Google — uso, limites e recibos ficam só no aparelho. A transferência direta para
-     um celular novo (cabo/Wi-Fi, iniciada pelo usuário) continua permitida. -->
+<!-- Backup em nuvem (Android 12+). Só o banco vai: apps, limites, uso, recibos e o livro-razão
+     (E28) — o histórico sobrevive a uma reinstalação. Preferências ficam de fora. Sem
+     criptografia de ponta a ponta disponível no aparelho (sem bloqueio de tela), não há backup.
+     A transferência direta para um celular novo (cabo/Wi-Fi, iniciada pelo usuário) continua
+     levando tudo. -->
 <data-extraction-rules>
-    <cloud-backup>
-        <exclude domain="root" path="." />
-        <exclude domain="file" path="." />
-        <exclude domain="database" path="." />
-        <exclude domain="sharedpref" path="." />
-        <exclude domain="external" path="." />
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <include domain="database" path="dollarblock.db" />
+        <include domain="database" path="dollarblock.db-wal" />
     </cloud-backup>
     <device-transfer />
 </data-extraction-rules>

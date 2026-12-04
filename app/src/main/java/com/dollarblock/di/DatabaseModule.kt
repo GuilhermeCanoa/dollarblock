@@ -31,5 +31,6 @@ object DatabaseModule {
             DollarBlockDatabase.MIGRATION_1_2,
             DollarBlockDatabase.MIGRATION_2_3,
             DollarBlockDatabase.MIGRATION_3_4,
+            DollarBlockDatabase.MIGRATION_4_5,
         ).build()
 }

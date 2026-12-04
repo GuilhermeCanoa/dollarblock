@@ -34,4 +34,9 @@ class CelebrationPreferences @Inject constructor(
             it[lastVariantKey] = variant
         }
     }
+
+    /** Apaga tudo (reset de dados do usuário). */
+    suspend fun reset() {
+        dataStore.edit { it.clear() }
+    }
 }

@@ -261,9 +261,15 @@
 
     <!-- Banking secrecy: data never leaves the device (no server, account or tracker) -->
     <string name="privacy_title">Banking secrecy</string>
-    <string name="privacy_row_desc">Your data never leaves your phone</string>
-    <string name="privacy_dialog_title">Your statement stays here</string>
-    <string name="privacy_dialog_body">DollarBlock has no server to keep your data on. No account, no login, no name, email or phone number, and no ad or analytics tracker.\n\nIt all stays on your phone: how long you use each app, the limits you set and the receipts for every block and unlock. Not even Google backup takes this data.\n\nThe day pass is charged by Google Play. DollarBlock never sees your card — it only gets a \"paid\".\n\nTo erase everything, uninstall the app or clear its data in Android Settings. No copy of ours is left anywhere, because there never was one.</string>
+    <string name="privacy_row_desc">Your data never goes through us</string>
+    <string name="privacy_dialog_title">Your statement never goes through us</string>
+    <string name="privacy_dialog_body">DollarBlock has no server to keep your data on. No account, no login, no name, email or phone number, and no ad or analytics tracker.
+
+How long you use each app, the limits you set, every change you made to them and the receipts for every block and unlock stay on your phone. If Google backup is on, an encrypted copy also goes to your own Google account. That copy is what brings your history back if you reinstall the app.
+
+The day pass is charged by Google Play. DollarBlock never sees your card — it only gets a \"paid\".
+
+To erase everything, use \"Erase my data\" right here in Profile. The backup copy is replaced by the empty one on the next Android backup. No copy of ours is left anywhere, because there never was one.</string>
     <string name="privacy_payment_note">Charged by Google Play. DollarBlock never sees your card.</string>
 
     <string name="perm_usage">Usage Access</string>
@@ -715,4 +721,17 @@
         <item quantity="one">%d bill declined this month</item>
         <item quantity="other">%d bills declined this month</item>
     </plurals>
+    <string name="profile_account_section">Your account</string>
+    <string name="erase_row_title">Erase my data</string>
+    <string name="erase_row_desc">Clears apps, limits, statement and history</string>
+    <string name="erase_dialog_overline">Account closure</string>
+    <string name="erase_dialog_title">Close the account?</string>
+    <string name="erase_dialog_lead">The manager shreds everything DollarBlock kept on this phone:</string>
+    <string name="erase_item_apps">Monitored apps and limits</string>
+    <string name="erase_item_statement">Statement, receipts and the history of every change</string>
+    <string name="erase_item_settings">Salary, currency and reminders</string>
+    <string name="erase_dialog_warning">This can\'t be undone. Passes already paid stay paid — shredding the receipt doesn\'t bring the money back.</string>
+    <string name="erase_hold">Hold to erase</string>
+    <string name="erase_holding">Keep holding…</string>
+    <string name="erase_keep">Keep my account</string>
 </resources>

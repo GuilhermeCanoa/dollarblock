@@ -214,15 +214,9 @@ private fun ProfileScreenContent(
     }
 
     if (showResetDialog) {
-        DollarBlockDialog(
-            onDismissRequest = { showResetDialog = false },
-            overline = "DEBUG",
-            title = "Resetar todos os dados?",
-            body = "Apaga o banco de dados, onboarding e preferências. O app voltará à tela inicial na próxima abertura.",
-            confirmText = "Resetar",
-            confirmDestructive = true,
+        EraseDataDialog(
             onConfirm = { onResetAllData(); showResetDialog = false },
-            dismissText = "Cancelar",
+            onDismiss = { showResetDialog = false },
         )
     }
 
@@ -373,41 +367,54 @@ private fun ProfileScreenContent(
             }
         }
 
-        if (BuildConfig.DEBUG) {
-            SectionHeader(text = "Debug")
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { showResetDialog = true }
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.DeleteForever,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(Modifier.size(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Resetar todos os dados",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                        Text(
-                            text = "Apaga DB, onboarding e preferências",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onErrorContainer,
-                        )
-                    }
-                }
+        SectionHeader(text = stringResource(R.string.profile_account_section))
+        EraseDataCard(onClick = { showResetDialog = true })
+    }
+}
+
+/** "Apagar meus dados": a única porta para zerar a conta, com a confirmação de segurar. */
+@Composable
+private fun EraseDataCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val penalty = DollarBlockTheme.colors.penalty
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = homePalette().walletBg),
+        border = BorderStroke(1.dp, penalty.copy(alpha = 0.35f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClick = onClick)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.DeleteForever,
+                contentDescription = null,
+                tint = penalty,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.size(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.erase_row_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = penalty,
+                )
+                Text(
+                    text = stringResource(R.string.erase_row_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(22.dp),
+            )
         }
     }
 }

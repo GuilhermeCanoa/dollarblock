@@ -8,6 +8,7 @@ import com.dollarblock.data.local.prefs.PermissionNagPreferences
 import com.dollarblock.data.local.prefs.ThemePreferences
 import com.dollarblock.data.permissions.AppPermission
 import com.dollarblock.data.permissions.PermissionsProvider
+import com.dollarblock.service.monitoring.GuardWatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -25,6 +26,7 @@ class MainViewModel @Inject constructor(
     private val permissionsProvider: PermissionsProvider,
     private val permissionNagPreferences: PermissionNagPreferences,
     installedAppsProvider: InstalledAppsProvider,
+    private val guardWatcher: GuardWatcher,
 ) : ViewModel() {
     val theme: StateFlow<AppTheme?> = themePreferences.theme
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -54,6 +56,8 @@ class MainViewModel @Inject constructor(
      * usuário precisa saber que o app parou de funcionar, não descobrir no dia seguinte.
      */
     fun checkPermissionNag() {
+        // Livro-razão (E28): a guarda desligada fica registrada mesmo que o aviso não suba hoje.
+        viewModelScope.launch { runCatching { guardWatcher.check() } }
         viewModelScope.launch {
             val state = permissionsProvider.currentState()
             // Só as obrigatórias: recusar uma opcional (ex.: notificações) é escolha legítima,

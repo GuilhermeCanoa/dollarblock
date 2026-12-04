@@ -36,8 +36,11 @@ em nuvem do Google foi desligado — sem isso "não sai do seu celular" seria fa
   pagamento e como apagar tudo.
 - R2: Linha de pagamento na tela de bloqueio somente com `PaymentProvider.PLAY_BILLING`
   e só quando o botão de pagar aparece.
-- R3: Nenhum dado do app vai para o backup em nuvem (Android 11- e 12+). Transferência
-  direta entre aparelhos (12+) continua.
+- R3: ~~Nenhum dado do app vai para o backup em nuvem.~~ **Revisto no E28 (2026-12-01),
+  decisão do usuário:** o banco vai para o Auto Backup da conta Google do usuário, só com
+  criptografia do lado do cliente, para o histórico sobreviver a uma reinstalação. As
+  preferências continuam fora. Os textos de sigilo foram reescritos para continuarem
+  literalmente verdadeiros.
 - R4: Strings en + pt na voz da casa (sem emoji, sem exclamação).
 
 ## Tarefas

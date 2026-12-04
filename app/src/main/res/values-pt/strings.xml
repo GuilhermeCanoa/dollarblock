@@ -282,9 +282,15 @@
 
     <!-- Sigilo bancário: os dados não saem do aparelho (sem servidor, conta ou rastreador) -->
     <string name="privacy_title">Sigilo bancário</string>
-    <string name="privacy_row_desc">Seus dados não saem do seu celular</string>
-    <string name="privacy_dialog_title">Seu extrato não sai daqui</string>
-    <string name="privacy_dialog_body">O DollarBlock não tem servidor para guardar os seus dados. Não tem conta, não tem login, não pede nome, e-mail nem telefone e não tem rastreador de anúncios nem de estatísticas.\n\nFica só no seu celular: o tempo de uso de cada app, os limites que você definiu e os recibos de bloqueio e resgate. Nem o backup do Google leva esses dados.\n\nO passe do dia é cobrado pelo Google Play. O DollarBlock não vê o seu cartão — só recebe o \"pago\".\n\nPara apagar tudo, desinstale o app ou limpe os dados dele nas Configurações do Android. Não sobra cópia nossa em lugar nenhum, porque nunca houve uma.</string>
+    <string name="privacy_row_desc">Seus dados não passam por nós</string>
+    <string name="privacy_dialog_title">Seu extrato não passa por nós</string>
+    <string name="privacy_dialog_body">O DollarBlock não tem servidor para guardar os seus dados. Não tem conta, não tem login, não pede nome, e-mail nem telefone e não tem rastreador de anúncios nem de estatísticas.
+
+O tempo de uso de cada app, os limites que você definiu, cada mudança que fez neles e os recibos de bloqueio e resgate ficam no seu celular. Se o backup do Google estiver ligado, vai também uma cópia criptografada para a sua própria conta Google. É ela que traz o seu histórico de volta se você reinstalar o app.
+
+O passe do dia é cobrado pelo Google Play. O DollarBlock não vê o seu cartão — só recebe o \"pago\".
+
+Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup é trocada pela versão vazia no próximo backup do Android. Não sobra cópia nossa em lugar nenhum, porque nunca houve uma.</string>
     <string name="privacy_payment_note">Cobrança feita pelo Google Play. O DollarBlock não vê o seu cartão.</string>
 
     <string name="perm_usage">Acesso de uso</string>
@@ -742,4 +748,17 @@
         <item quantity="one">%d fatura recusada este mês</item>
         <item quantity="other">%d faturas recusadas este mês</item>
     </plurals>
+    <string name="profile_account_section">Sua conta</string>
+    <string name="erase_row_title">Apagar meus dados</string>
+    <string name="erase_row_desc">Zera apps, limites, extrato e histórico</string>
+    <string name="erase_dialog_overline">Encerramento de conta</string>
+    <string name="erase_dialog_title">Encerrar a conta?</string>
+    <string name="erase_dialog_lead">O gerente rasga tudo o que o DollarBlock guardou neste celular:</string>
+    <string name="erase_item_apps">Apps monitorados e limites</string>
+    <string name="erase_item_statement">Extrato, recibos e o histórico de cada mudança</string>
+    <string name="erase_item_settings">Salário, moeda e avisos</string>
+    <string name="erase_dialog_warning">Não tem como desfazer. Passes já pagos continuam pagos — rasgar o recibo não devolve o dinheiro.</string>
+    <string name="erase_hold">Segure para apagar</string>
+    <string name="erase_holding">Continue segurando…</string>
+    <string name="erase_keep">Manter minha conta</string>
 </resources>

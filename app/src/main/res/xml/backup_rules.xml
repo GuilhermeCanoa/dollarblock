@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Sigilo bancário (Android 11 e anteriores): exclui tudo do backup em nuvem. -->
+<!-- Backup em nuvem (Android 11 e anteriores). Só o banco vai: apps, limites, uso, recibos e o
+     livro-razão (E28) — o histórico sobrevive a uma reinstalação, e desinstalar deixa de ser
+     um jeito de zerar o placar. Preferências (salário, onboarding, passes do dia) ficam de fora.
+     No Android 9+ a cópia só é feita com criptografia do lado do cliente (chave da tela de
+     bloqueio): nem o Google lê. O -shm não vai: o SQLite o recria a partir do -wal. -->
 <full-backup-content>
-    <exclude domain="root" path="." />
-    <exclude domain="file" path="." />
-    <exclude domain="database" path="." />
-    <exclude domain="sharedpref" path="." />
-    <exclude domain="external" path="." />
+    <include domain="database" path="dollarblock.db" requireFlags="clientSideEncryption" />
+    <include domain="database" path="dollarblock.db-wal" requireFlags="clientSideEncryption" />
 </full-backup-content>

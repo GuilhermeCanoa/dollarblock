@@ -3,32 +3,33 @@ package com.dollarblock.feature.profile
 import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.dollarblock.data.local.db.DollarBlockDatabase
 import com.dollarblock.data.local.db.dao.EventDao
 import com.dollarblock.core.locale.LocaleManager
 import com.dollarblock.data.local.prefs.AppLanguage
 import com.dollarblock.data.local.prefs.AppTheme
-import com.dollarblock.data.local.prefs.BlockPreferences
 import com.dollarblock.data.local.prefs.CurrencyPreference
 import com.dollarblock.data.local.prefs.LanguagePreferences
 import com.dollarblock.data.local.prefs.MoneyPreferences
 import com.dollarblock.data.local.prefs.NotificationPreferences
 import com.dollarblock.data.local.prefs.NudgePreferences
-import com.dollarblock.data.local.prefs.OnboardingPreferences
 import com.dollarblock.data.local.prefs.ThemePreferences
 import com.dollarblock.domain.model.AppCurrency
+import com.dollarblock.domain.model.LedgerSource
+import com.dollarblock.domain.model.LedgerType
+import com.dollarblock.domain.repository.LedgerRepository
+import com.dollarblock.data.reset.UserDataEraser
 import com.dollarblock.data.permissions.AppPermission
 import com.dollarblock.data.permissions.PermissionsProvider
 import com.dollarblock.data.permissions.PermissionsState
 import com.dollarblock.domain.repository.MonitoredAppRepository
 import com.dollarblock.feature.home.HomeMetrics
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -54,9 +55,8 @@ data class ProfileStats(
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val permissionsProvider: PermissionsProvider,
-    private val database: DollarBlockDatabase,
-    private val onboardingPreferences: OnboardingPreferences,
-    private val blockPreferences: BlockPreferences,
+    private val userDataEraser: UserDataEraser,
+    private val ledgerRepository: LedgerRepository,
     private val themePreferences: ThemePreferences,
     private val languagePreferences: LanguagePreferences,
     private val moneyPreferences: MoneyPreferences,
@@ -119,7 +119,18 @@ class ProfileViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CurrencyPreference.SYSTEM)
 
     fun setCurrencyPreference(preference: CurrencyPreference) {
-        viewModelScope.launch { moneyPreferences.setCurrencyPreference(preference) }
+        viewModelScope.launch {
+            val previous = moneyPreferences.currencyPreference.first()
+            moneyPreferences.setCurrencyPreference(preference)
+            if (previous != preference) {
+                ledgerRepository.record(
+                    type = LedgerType.CURRENCY_SET,
+                    source = LedgerSource.PROFILE,
+                    oldValue = previous.name,
+                    newValue = preference.name,
+                )
+            }
+        }
     }
 
     val notificationsEnabled: StateFlow<Boolean> = notificationPreferences.enabled
@@ -142,19 +153,11 @@ class ProfileViewModel @Inject constructor(
     }
 
     /**
-     * Apaga todos os dados locais e reseta o onboarding. Só disponível em builds debug
-     * (a UI condiciona a exibição via BuildConfig.DEBUG).
+     * "Apagar meus dados": zera apps, limites, extrato, recibos, livro-razão e preferências de
+     * conta e volta ao onboarding. Ver [UserDataEraser].
      */
     fun resetAllData() {
-        viewModelScope.launch(Dispatchers.IO) {
-            database.clearAllTables()
-            onboardingPreferences.reset()
-            blockPreferences.reset()
-            languagePreferences.reset()
-            moneyPreferences.reset()
-            notificationPreferences.reset()
-            nudgePreferences.reset()
-        }
+        viewModelScope.launch { userDataEraser.eraseAll() }
     }
 
     /**

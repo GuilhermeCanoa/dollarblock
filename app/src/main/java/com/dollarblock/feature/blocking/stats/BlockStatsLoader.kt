@@ -7,8 +7,10 @@ import com.dollarblock.data.local.prefs.MoneyPreferences
 import com.dollarblock.data.usage.UsageStatsProvider
 import com.dollarblock.data.usage.epochDayAt
 import com.dollarblock.domain.model.AppCurrency
+import com.dollarblock.domain.ledger.AppConfigHistory
 import com.dollarblock.domain.model.AppDay
 import com.dollarblock.domain.model.UnlockDay
+import com.dollarblock.domain.repository.LedgerRepository
 import com.dollarblock.domain.repository.MoneySummaryRepository
 import com.dollarblock.feature.statistics.CalendarApp
 import com.dollarblock.feature.statistics.StatementCalendar
@@ -34,6 +36,7 @@ class BlockStatsLoader @Inject constructor(
     private val usageStatsProvider: UsageStatsProvider,
     private val moneySummaryRepository: MoneySummaryRepository,
     private val moneyPreferences: MoneyPreferences,
+    private val ledgerRepository: LedgerRepository,
 ) {
 
     suspend fun load(packageName: String): BlockStatData {
@@ -96,7 +99,15 @@ class BlockStatsLoader @Inject constructor(
             .filter { it.packageName == packageName }
             .map { UnlockDay(AppDay(it.packageName, epochDayAt(it.timestamp, zone)), it.amount, it.method) }
 
-        val app = CalendarApp(packageName, limitMinutes, epochDayAt(createdAt, zone))
+        // Mesmo limite-do-dia do Extrato (livro-razão, E28): trocar o limite hoje não muda a sequência.
+        val events = ledgerRepository.getForPackage(packageName)
+        val history = if (events.isEmpty()) null else AppConfigHistory(events, zone)
+        val app = CalendarApp(
+            packageName = packageName,
+            dailyLimitMinutes = limitMinutes,
+            firstMonitoredDay = history?.firstMonitoredDay ?: epochDayAt(createdAt, zone),
+            config = history,
+        )
         val tones = StatementCalendar.appTones(app, first..yesterday, todayEpoch, usage, blocks, unlocks)
         return streakEndingYesterday(tones)
     }

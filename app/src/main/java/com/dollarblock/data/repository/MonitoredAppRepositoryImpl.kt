@@ -1,11 +1,16 @@
 package com.dollarblock.data.repository
 
 import android.util.Log
+import androidx.room.withTransaction
 import com.dollarblock.data.local.db.DailyUsageDao
+import com.dollarblock.data.local.db.DollarBlockDatabase
 import com.dollarblock.data.local.db.MonitoredAppDao
 import com.dollarblock.data.local.db.MonitoredAppEntity
 import com.dollarblock.data.usage.UsageStatsProvider
+import com.dollarblock.domain.model.LedgerSource
+import com.dollarblock.domain.model.LedgerType
 import com.dollarblock.domain.model.MonitoredAppUsage
+import com.dollarblock.domain.repository.LedgerRepository
 import com.dollarblock.domain.repository.MonitoredAppRepository
 import com.dollarblock.data.usage.localEpochDayFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -20,6 +25,8 @@ class MonitoredAppRepositoryImpl @Inject constructor(
     private val monitoredAppDao: MonitoredAppDao,
     private val dailyUsageDao: DailyUsageDao,
     private val usageStatsProvider: UsageStatsProvider,
+    private val database: DollarBlockDatabase,
+    private val ledgerRepository: LedgerRepository,
 ) : MonitoredAppRepository {
 
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -50,21 +57,32 @@ class MonitoredAppRepositoryImpl @Inject constructor(
     }
 
     override suspend fun setMonitored(packageName: String, appName: String, isMonitored: Boolean) {
-        val existing = monitoredAppDao.getByPackage(packageName)
-        if (existing != null) {
-            monitoredAppDao.setMonitored(packageName, isMonitored)
-        } else {
-            monitoredAppDao.upsert(
-                MonitoredAppEntity(
-                    packageName = packageName,
-                    appName = appName,
-                    isMonitored = isMonitored,
-                    dailyLimitMinutes = null,
-                    createdAt = System.currentTimeMillis(),
-                ),
+        val now = System.currentTimeMillis()
+        val changed = database.withTransaction {
+            val existing = monitoredAppDao.getByPackage(packageName)
+            if (existing != null) {
+                if (existing.isMonitored == isMonitored) return@withTransaction false
+                monitoredAppDao.setMonitored(packageName, isMonitored)
+            } else {
+                monitoredAppDao.upsert(
+                    MonitoredAppEntity(
+                        packageName = packageName,
+                        appName = appName,
+                        isMonitored = isMonitored,
+                        dailyLimitMinutes = null,
+                        createdAt = now,
+                    ),
+                )
+            }
+            ledgerRepository.record(
+                type = if (isMonitored) LedgerType.APP_MONITORED else LedgerType.APP_UNMONITORED,
+                source = LedgerSource.APPS_SCREEN,
+                packageName = packageName,
+                appLabel = existing?.appName ?: appName,
             )
+            true
         }
-        if (isMonitored) backfillPastDays(packageName)
+        if (changed && isMonitored) backfillPastDays(packageName)
     }
 
     /**
@@ -83,26 +101,55 @@ class MonitoredAppRepositoryImpl @Inject constructor(
             }
     }
 
-    override suspend fun setDailyLimit(packageName: String, dailyLimitMinutes: Int?) {
-        val existing = monitoredAppDao.getByPackage(packageName)
-        if (existing != null) {
-            monitoredAppDao.setDailyLimit(packageName, dailyLimitMinutes)
-        } else {
-            monitoredAppDao.upsert(
-                MonitoredAppEntity(
-                    packageName = packageName,
-                    appName = packageName,
-                    isMonitored = false,
-                    dailyLimitMinutes = dailyLimitMinutes,
-                    createdAt = System.currentTimeMillis(),
-                ),
+    override suspend fun setDailyLimit(packageName: String, dailyLimitMinutes: Int?, source: LedgerSource) {
+        // Medido fora da transação: é uma leitura do sistema, não do banco.
+        val usedNow = usedMillisNow(packageName)
+        database.withTransaction {
+            val existing = monitoredAppDao.getByPackage(packageName)
+            if (existing != null) {
+                if (existing.dailyLimitMinutes == dailyLimitMinutes) return@withTransaction
+                monitoredAppDao.setDailyLimit(packageName, dailyLimitMinutes)
+            } else {
+                monitoredAppDao.upsert(
+                    MonitoredAppEntity(
+                        packageName = packageName,
+                        appName = packageName,
+                        isMonitored = false,
+                        dailyLimitMinutes = dailyLimitMinutes,
+                        createdAt = System.currentTimeMillis(),
+                    ),
+                )
+            }
+            ledgerRepository.record(
+                type = LedgerType.LIMIT_SET,
+                source = source,
+                packageName = packageName,
+                appLabel = existing?.appName ?: packageName,
+                oldValue = existing?.dailyLimitMinutes?.toString(),
+                newValue = dailyLimitMinutes?.toString(),
+                usedMillisAtEvent = usedNow,
             )
         }
     }
 
     override suspend fun deleteMonitoredApp(packageName: String) {
-        monitoredAppDao.delete(packageName)
+        database.withTransaction {
+            val existing = monitoredAppDao.getByPackage(packageName) ?: return@withTransaction
+            monitoredAppDao.delete(packageName)
+            ledgerRepository.record(
+                type = LedgerType.APP_REMOVED,
+                source = LedgerSource.APPS_SCREEN,
+                packageName = packageName,
+                appLabel = existing.appName,
+                oldValue = existing.dailyLimitMinutes?.toString(),
+            )
+        }
     }
+
+    /** Uso de hoje agora (medição do sistema); cai na última sincronização se ela falhar. */
+    private suspend fun usedMillisNow(packageName: String): Long? =
+        runCatching { usageStatsProvider.getTodayUsageMillisViaEvents(packageName) }.getOrNull()
+            ?: dailyUsageDao.getForDay(packageName, usageStatsProvider.currentEpochDay())?.usedMillis
 
     override suspend fun syncTodayUsage(foregroundPackage: String?, foregroundSinceMillis: Long?) {
         val today = usageStatsProvider.currentEpochDay()

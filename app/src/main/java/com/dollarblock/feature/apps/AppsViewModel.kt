@@ -9,6 +9,7 @@ import com.dollarblock.data.local.prefs.BlockPreferences
 import com.dollarblock.data.local.prefs.MoneyPreferences
 import com.dollarblock.data.usage.UsageStatsProvider
 import com.dollarblock.domain.model.MonitoredAppUsage
+import com.dollarblock.domain.model.LedgerSource
 import com.dollarblock.domain.model.PaymentMethod
 import com.dollarblock.domain.repository.EventsRepository
 import com.dollarblock.domain.repository.MonitoredAppRepository
@@ -287,7 +288,7 @@ class AppsViewModel @Inject constructor(
         firstDayAnswered += offer.packageName
         blockPreferences.grantUnlockForToday(offer.packageName)
         viewModelScope.launch {
-            monitoredAppRepository.setDailyLimit(offer.packageName, offer.limitMinutes)
+            monitoredAppRepository.setDailyLimit(offer.packageName, offer.limitMinutes, LedgerSource.FREE_PASS_DIALOG)
             eventsRepository.recordUnlock(
                 packageName = offer.packageName,
                 appLabel = offer.appName,
@@ -303,7 +304,7 @@ class AppsViewModel @Inject constructor(
         val offer = _firstDayOffer.value ?: return
         _firstDayOffer.value = null
         firstDayAnswered += offer.packageName
-        viewModelScope.launch { monitoredAppRepository.setDailyLimit(offer.packageName, offer.limitMinutes) }
+        viewModelScope.launch { monitoredAppRepository.setDailyLimit(offer.packageName, offer.limitMinutes, LedgerSource.FREE_PASS_DIALOG) }
     }
 
     /** Fechou a pergunta sem responder: nada muda, o limite não é salvo. */

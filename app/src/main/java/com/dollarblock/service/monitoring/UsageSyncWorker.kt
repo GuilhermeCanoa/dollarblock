@@ -24,11 +24,14 @@ class UsageSyncWorker @AssistedInject constructor(
     @Assisted params: WorkerParameters,
     private val repository: MonitoredAppRepository,
     private val nudgeEngine: NudgeEngine,
+    private val guardWatcher: GuardWatcher,
 ) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
         return try {
             repository.syncTodayUsage()
+            // Livro-razão (E28): pega a guarda desligada mesmo sem o usuário abrir o app.
+            runCatching { guardWatcher.check() }
             // Fechamento do dia (D18–D20): a partir das 21h, uma vez por dia, com o uso recém-sincronizado.
             runCatching { nudgeEngine.onDailyCloseCheck() }
             Result.success()

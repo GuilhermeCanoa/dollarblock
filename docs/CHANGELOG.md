@@ -12,6 +12,24 @@ Descrição funcional.
 
 ---
 
+## [2026-12-01] — Livro-razão de configurações + "Apagar meus dados" + backup do histórico
+**Tipo:** feature | regra
+**Épico:** E28 (Parte A)
+
+- Nova tabela append-only `ledger_events` (Room v4 → v5) com o histórico de: monitorar,
+  desmonitorar e remover app; troca de limite (antes → depois, com o uso daquele momento);
+  pagar, desistir, erro e sair sem pagar na tela de bloqueio; permissões de guarda
+  desligadas/religadas; salário; moeda; reset. A migração grava a configuração atual como
+  ponto de partida (`MIGRATION`, aproximado).
+- O Extrato (calendário, folha do dia, tira por app) e a sequência da tela de bloqueio julgam
+  cada dia pelo **limite daquele dia**. Mudar um limite hoje não recolore mais o passado. Apps
+  desativados continuam aparecendo nos dias em que contaram.
+- O banco passa a ir para o Auto Backup do Android, só com criptografia do lado do cliente.
+  O histórico volta depois de uma reinstalação. Os textos de sigilo foram ajustados.
+- "Apagar meus dados" no Perfil para todos os usuários (antes só em debug): confirmação de
+  segurar o botão e lista do que vai embora. Zera banco e preferências de conta e mantém tema
+  e idioma.
+
 ## [2026-11-26] — Release com R8 (minify + shrink de recursos)
 **Tipo:** config
 **Épico:** E10 (T9)
