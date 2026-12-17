@@ -668,7 +668,7 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <string name="stat_info_free_desc">Passe do 1º dia ou cortesia. Nada cobrado.</string>
     <string name="stat_info_paid_desc">Pagou o passe do dia para reabrir o app.</string>
     <string name="stat_info_before_desc">Dias de antes do DollarBlock, tirados do histórico do celular. Lá, vermelho quer dizer que você teria pagado.</string>
-    <string name="stat_info_calendar_footer">Dentro e aguentou contam como dentro do limite. Os dias usam o limite atual de cada app.</string>
+    <string name="stat_info_calendar_footer">Dentro e aguentou contam como dentro do limite. Cada dia usa o limite que o app tinha naquele dia.</string>
     <string name="stat_legend_within">dentro</string>
     <string name="stat_legend_held">aguentou</string>
     <string name="stat_legend_held_today">bloqueou</string>

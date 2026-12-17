@@ -634,7 +634,7 @@
     <string name="stat_info_free_desc">पहले दिन का पास या सौजन्य। कोई शुल्क नहीं।</string>
     <string name="stat_info_paid_desc">ऐप दोबारा खोलने के लिए डे पास खरीदा।</string>
     <string name="stat_info_before_desc">DollarBlock से पहले के दिन, फ़ोन के इतिहास से। वहाँ लाल का मतलब है कि आप पैसे देते।</string>
-    <string name="stat_info_calendar_footer">भीतर और टिके रहे, दोनों सीमा के भीतर गिने जाते हैं। दिन हर ऐप की मौजूदा सीमा से गिने जाते हैं।</string>
+    <string name="stat_info_calendar_footer">भीतर और टिके रहे, दोनों सीमा के भीतर गिने जाते हैं। हर दिन उसी दिन की ऐप सीमा से गिना जाता है।</string>
     <string name="stat_legend_within">भीतर</string>
     <string name="stat_legend_held">टिके रहे</string>
     <string name="stat_legend_held_today">लॉक हुआ</string>

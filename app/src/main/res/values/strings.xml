@@ -641,7 +641,7 @@ To erase everything, use \"Erase my data\" right here in Profile. The backup cop
     <string name="stat_info_free_desc">First-day pass or courtesy. Nothing charged.</string>
     <string name="stat_info_paid_desc">Paid the day pass to reopen the app.</string>
     <string name="stat_info_before_desc">Days before DollarBlock, taken from the phone\'s history. There, red means you would have paid.</string>
-    <string name="stat_info_calendar_footer">Within and held out both count as within the limit. Days use each app\'s current limit.</string>
+    <string name="stat_info_calendar_footer">Within and held out both count as within the limit. Each day uses the limit the app had that day.</string>
     <string name="stat_legend_within">within</string>
     <string name="stat_legend_held">held out</string>
     <string name="stat_legend_held_today">locked</string>

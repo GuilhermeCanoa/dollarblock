@@ -12,6 +12,14 @@ Descrição funcional.
 
 ---
 
+## [2026-12-16] — Texto do Extrato corrigido: limite daquele dia
+**Tipo:** bugfix
+**Épico:** E28
+
+- A explicação do calendário ("Como ler o extrato") ainda dizia que os dias usam o limite *atual* de
+  cada app. Desde o E28 cada dia é julgado pelo limite que valia naquele dia; o texto agora diz isso
+  (pt, en, hi). Só texto, sem mudança de regra.
+
 ## [2026-12-12] — Limite padrão ao adicionar app + ajustes de texto no onboarding
 **Tipo:** regra | feature
 **Épico:** adhoc
