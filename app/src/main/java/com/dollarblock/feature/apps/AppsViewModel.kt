@@ -94,6 +94,18 @@ fun shouldOfferFirstDayPass(
     !unlockedToday &&
     !alreadyAnswered
 
+/** Folga do limite padrão sobre o uso de hoje, ao entrar na conta. */
+internal const val DEFAULT_LIMIT_HEADROOM_MINUTES = 10
+
+/**
+ * Limite com que um app entra na conta: o uso de hoje (minutos cheios) + [DEFAULT_LIMIT_HEADROOM_MINUTES].
+ * Fica sempre acima do uso atual, então nunca bloqueia na hora nem dispara o passe do 1º dia.
+ */
+fun defaultDailyLimitMinutes(usedMillisToday: Long): Int =
+    ((usedMillisToday.coerceAtLeast(0L) / 60_000L) + DEFAULT_LIMIT_HEADROOM_MINUTES)
+        .coerceAtMost(MAX_DAILY_LIMIT_MINUTES.toLong())
+        .toInt()
+
 @HiltViewModel
 class AppsViewModel @Inject constructor(
     private val installedAppsProvider: InstalledAppsProvider,
@@ -218,6 +230,7 @@ class AppsViewModel @Inject constructor(
         searchQuery.value = ""
         viewModelScope.launch {
             monitoredAppRepository.setMonitored(packageName, appName, true)
+            applyDefaultLimitIfMissing(packageName)
             monitoredAppRepository.syncTodayUsage()
         }
     }
@@ -226,9 +239,27 @@ class AppsViewModel @Inject constructor(
         viewModelScope.launch {
             monitoredAppRepository.setMonitored(packageName, appName, monitored)
             if (monitored) {
+                applyDefaultLimitIfMissing(packageName)
                 monitoredAppRepository.syncTodayUsage()
             }
         }
+    }
+
+    /**
+     * App entrando na conta sem limite: já começa com o uso de hoje + 10 min
+     * ([defaultDailyLimitMinutes]). Quem já tinha limite (ex.: reativado) mantém o dele.
+     */
+    private suspend fun applyDefaultLimitIfMissing(packageName: String) {
+        val current = monitoredAppRepository.observeMonitoredAppsUsage().first()
+            .find { it.packageName == packageName }
+        if (current?.dailyLimitMinutes != null) return
+        val usedMillis = runCatching { usageStatsProvider.getTodayUsageMillisViaEvents(packageName) }
+            .getOrDefault(0L)
+        monitoredAppRepository.setDailyLimit(
+            packageName,
+            defaultDailyLimitMinutes(usedMillis),
+            LedgerSource.APPS_SCREEN,
+        )
     }
 
     /** Remove permanentemente um app desativado da lista de "Desativados". */

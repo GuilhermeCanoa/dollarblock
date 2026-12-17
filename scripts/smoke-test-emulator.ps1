@@ -189,6 +189,12 @@ if ($wheel) {
         Write-Host "  oferta do passe livre do 1º dia recusada"
         Start-Sleep -Seconds 3
     }
+    # O app já entra na conta com limite padrão (uso de hoje + 10 min). Baixar para 1 min abre
+    # o aviso "Limit cut" por cima da lista — fecha para a checagem ler a linha do app.
+    if (TapText "^Noted$|^Anotado$") {
+        Write-Host "  aviso de limite reduzido fechado"
+        Start-Sleep -Seconds 3
+    }
 }
 Check "Limite diário salvo" ((UiText) -match "of 1m|de 1m") "o app continua sem limite"
 

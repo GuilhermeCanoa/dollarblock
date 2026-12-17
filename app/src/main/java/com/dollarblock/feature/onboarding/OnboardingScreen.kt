@@ -7,10 +7,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -38,10 +38,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.asAndroidPath
-import androidx.compose.ui.graphics.asComposePath
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -90,6 +86,8 @@ fun OnboardingScreen(
     }
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val scope = rememberCoroutineScope()
+    // Relógio da assinatura: o botão anima, a folha do contrato desenha.
+    val signProgress = remember { Animatable(0f) }
     val currentPage = pages[pagerState.currentPage]
 
     fun goTo(index: Int) {
@@ -200,7 +198,7 @@ fun OnboardingScreen(
                 Box(Modifier.fillMaxSize().padding(bottom = if (bleeds) 0.dp else bottomBleed)) {
                     when (page) {
                         OnboardingPage.Entry -> EntryPage(active)
-                        OnboardingPage.Contract -> ContractPage(active, modifier = gutter)
+                        OnboardingPage.Contract -> ContractPage(active, signProgress = { signProgress.value }, modifier = gutter)
                         OnboardingPage.Measurement -> MeasurementPage(
                             active = active,
                             granted = permissionsState.usageAccess,
@@ -234,6 +232,7 @@ fun OnboardingScreen(
                     )
                     OnboardingPage.Contract -> SignButton(
                         text = stringResource(R.string.onb_sign),
+                        progress = signProgress,
                         onClick = ::next,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -341,67 +340,51 @@ private fun permissionWithoutRes(permission: AppPermission): Int = when (permiss
 }
 
 /**
- * O botão "Assinar o contrato" traça uma assinatura (path animado) antes de disparar
- * onClick — o momento-assinatura do contrato, com haptic no fim do traço.
+ * O botão "Assinar o contrato": a assinatura se desenha na folha que o escudo segura
+ * ([ContractPage] lê o mesmo [progress]); com haptic no fim do traço e um respiro para ver a
+ * assinatura pronta antes de seguir.
  */
 @Composable
 private fun SignButton(
     text: String,
+    progress: Animatable<Float, AnimationVector1D>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var signing by remember { mutableStateOf(false) }
-    val progress = remember { Animatable(0f) }
     val haptic = LocalHapticFeedback.current
     val animate = rememberAnimationsEnabled()
 
     LaunchedEffect(signing) {
         if (signing) {
             progress.snapTo(0f)
-            if (animate) progress.animateTo(1f, tween(520, easing = LinearEasing))
+            if (animate) {
+                // Começa num valor > 0: a página já sabe que está assinando e mostra a folha.
+                progress.snapTo(0.001f)
+                delay(SIGN_LEAD_MS)
+                progress.animateTo(1f, tween(SIGN_STROKE_MS, easing = LinearEasing))
+            } else {
+                progress.snapTo(1f)
+            }
             haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            if (animate) delay(SIGN_HOLD_MS)
             onClick()
             signing = false
         }
     }
 
-    Box(modifier = modifier) {
-        PrimaryActionButton(
-            text = text,
-            onClick = { if (!signing) signing = true },
-            enabled = !signing,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        if (signing) {
-            // Traço de assinatura desenhado incrementalmente: mede o path com
-            // android.graphics.PathMeasure e recorta o segmento [0, progress] a cada frame.
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(54.dp)
-                    .padding(horizontal = 28.dp, vertical = 18.dp),
-            ) {
-                val w = size.width
-                val h = size.height
-                val fullPath = androidx.compose.ui.graphics.Path().apply {
-                    moveTo(w * 0.08f, h * 0.6f)
-                    cubicTo(w * 0.16f, h * 0.1f, w * 0.24f, h * 0.1f, w * 0.30f, h * 0.55f)
-                    cubicTo(w * 0.36f, h * 1.0f, w * 0.42f, h * 1.0f, w * 0.48f, h * 0.45f)
-                    cubicTo(w * 0.54f, h * 0.0f, w * 0.62f, h * 0.0f, w * 0.68f, h * 0.5f)
-                    lineTo(w * 0.92f, h * 0.45f)
-                }
-                val measure = android.graphics.PathMeasure(fullPath.asAndroidPath(), false)
-                val trimmedAndroidPath = android.graphics.Path()
-                measure.getSegment(0f, measure.length * progress.value, trimmedAndroidPath, true)
-                drawPath(
-                    path = trimmedAndroidPath.asComposePath(),
-                    color = Color.White,
-                    style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
-                )
-            }
-        }
-    }
+    // Continua aceso enquanto assina (cinza parecia erro); toques repetidos são ignorados.
+    PrimaryActionButton(
+        text = text,
+        onClick = { if (!signing) signing = true },
+        modifier = modifier,
+    )
 }
+
+/** Espera antes do traço: dá tempo de a folha aparecer (se ainda não estava à vista). */
+private const val SIGN_LEAD_MS = 180L
+private const val SIGN_STROKE_MS = 700
+private const val SIGN_HOLD_MS = 350L
 
 @Composable
 private fun AccessibilityDisclosureDialog(onAllow: () -> Unit, onDeny: () -> Unit) {

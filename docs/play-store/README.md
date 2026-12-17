@@ -71,6 +71,13 @@ $d = '<serial do device>'   # & $adb devices
 
 ### Dicas
 
+- **Emulador mostra US$?** O chip do emulador é "us" e a imagem Play Store não tem root. No build
+  debug, force o país: `adb shell "run-as com.dollarblock sh -c 'mkdir -p files; echo BR > files/debug_region'"`
+  (depois de `pm clear`, antes de abrir o app). Idioma: `adb shell cmd locale set-app-locales com.dollarblock --locales pt-BR`.
+- Na imagem do emulador o Google Play Billing não responde: a tela de bloqueio mostra o aviso de
+  loja indisponível (e depois a cortesia E17), não o botão de pagar. Para a captura "oficial" da
+  fatura, use o celular.
+
 - Bateria/relógio aparecem na status bar; se quiser status bar limpa, usar
   `adb shell settings put global sysui_demo_allowed 1` + demo mode (não foi usado).
 - Após `am start`, os Flows demoram ~2–4 s para emitir — aguardar antes do screencap.

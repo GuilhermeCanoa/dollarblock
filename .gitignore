@@ -17,3 +17,6 @@ local.properties
 
 # Log local de pagamentos (test mode) — não versionar
 /paylog.txt
+
+# Capturas para a Play Store (geradas localmente) — não versionar
+/capturas-play-store/

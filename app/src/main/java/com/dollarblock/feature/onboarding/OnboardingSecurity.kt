@@ -6,17 +6,14 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -29,18 +26,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.Box
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.dollarblock.R
-import com.dollarblock.core.designsystem.DeepGreenVelvet
 import com.dollarblock.core.designsystem.MintGlow
 import com.dollarblock.core.designsystem.VelvetSurface
 import com.dollarblock.core.designsystem.VelvetSurfaceHigh
@@ -49,9 +41,9 @@ import com.dollarblock.core.designsystem.VelvetSurfaceHigh
 data class SecurityPoint(val icon: ImageVector, val textRes: Int)
 
 /**
- * O "cofre" de segurança da página da Tranca: cartão com borda neon que corre devagar,
- * escudo com halo pulsando, selo "SIGILO BANCÁRIO" e cada garantia com ícone próprio,
- * entrando uma a uma. Tudo o que ele afirma precisa continuar verdade no app (E19).
+ * O cartão de privacidade da Medição: borda neon que corre devagar, uma frase e cada garantia
+ * com ícone próprio, entrando uma a uma. Tudo o que ele afirma precisa continuar verdade no
+ * app (E19).
  */
 @Composable
 fun SecurityVault(
@@ -69,13 +61,6 @@ fun SecurityVault(
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(3_600, easing = LinearEasing), RepeatMode.Restart),
         label = "borderSweep",
-    )
-    // Halo do escudo: um anel que cresce e some.
-    val halo by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2_200, easing = LinearEasing), RepeatMode.Restart),
-        label = "shieldHalo",
     )
 
     val shape = RoundedCornerShape(20.dp)
@@ -100,70 +85,14 @@ fun SecurityVault(
             .border(1.5.dp, borderBrush, shape)
             .padding(horizontal = 18.dp, vertical = 20.dp),
     ) {
-        // O cabeçalho "vaza" para cima e para a esquerda do padding: o escudo fica quase na
-        // quina superior esquerda do cartão, com o selo ao lado.
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.bleed(start = 14.dp, top = 22.dp),
-        ) {
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .size(64.dp),
-            ) {
-                if (animate) {
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .graphicsLayer {
-                                val s = 1f + halo * 0.45f
-                                scaleX = s
-                                scaleY = s
-                                alpha = (1f - halo) * 0.55f
-                            }
-                            .border(2.dp, MintGlow, CircleShape),
-                    )
-                }
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(DeepGreenVelvet)
-                        .border(1.dp, MintGlow.copy(alpha = 0.6f), CircleShape),
-                ) {
-                    // O escudo do ícone do app (o foreground do launcher, sem o fundo).
-                    Image(
-                        painter = painterResource(R.drawable.ic_launcher_foreground),
-                        contentDescription = null,
-                        modifier = Modifier.size(56.dp),
-                    )
-                }
-            }
-            Text(
-                text = stringResource(R.string.privacy_title).uppercase(),
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.6.sp,
-                color = MintGlow,
-                modifier = Modifier
-                    .padding(start = 6.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(MintGlow.copy(alpha = 0.12f))
-                    .padding(horizontal = 10.dp, vertical = 3.dp),
-            )
-        }
-        // A frase ocupa a largura toda do cartão, centralizada de verdade (fora da linha do
-        // escudo). Mesma cor do selo "OBRIGATÓRIO" do cabeçalho da papelada.
+        // A frase centralizada no topo do cartão, na cor do selo "OBRIGATÓRIO" da papelada.
         Text(
             text = stringResource(titleRes),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary,
             textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
+            modifier = Modifier.fillMaxWidth(),
         )
         Box(
             modifier = Modifier
@@ -205,23 +134,5 @@ fun SecurityVault(
                 }
             }
         }
-    }
-}
-
-/**
- * Margem negativa: o conteúdo se estende [start]/[top] para fora do padding do pai, ocupando
- * de fato esse espaço no layout (diferente de `offset`, que só desloca o desenho).
- */
-private fun Modifier.bleed(start: Dp, top: Dp): Modifier = layout { measurable, constraints ->
-    val s = start.roundToPx()
-    val t = top.roundToPx()
-    val placeable = measurable.measure(
-        constraints.copy(
-            minWidth = constraints.minWidth + s,
-            maxWidth = if (constraints.hasBoundedWidth) constraints.maxWidth + s else constraints.maxWidth,
-        ),
-    )
-    layout(placeable.width - s, (placeable.height - t).coerceAtLeast(0)) {
-        placeable.place(-s, -t)
     }
 }

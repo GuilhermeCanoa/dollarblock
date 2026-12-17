@@ -12,6 +12,32 @@ Descrição funcional.
 
 ---
 
+## [2026-12-12] — Limite padrão ao adicionar app + ajustes de texto no onboarding
+**Tipo:** regra | feature
+**Épico:** adhoc
+
+- **Limite padrão (regra):** app que entra na conta sem limite já começa com o uso de hoje
+  (minutos cheios) + 10 min (`defaultDailyLimitMinutes`, teto 24 h). Vale para adicionar pelos
+  sugeridos, pela busca e para reativar um app que não tinha limite; quem já tinha limite mantém
+  o dele. Gravado via `setDailyLimit` (entra no livro-razão como `LIMIT_SET`, fonte APPS_SCREEN).
+  Como fica sempre acima do uso, nunca bloqueia na hora nem dispara o passe do 1º dia.
+- **Contrato redesenhado ("O combinado"):** as quatro cláusulas (texto mais curto) numa trilha
+  numerada — o texto se escreve com cursor, a linha entre os números enche junto e cada número
+  acende ao terminar. No fim, o escudo (mascote) sobe segurando a folha do contrato, e o botão
+  "Assinar" desenha a assinatura nela (o escudo olha o papel e aprova) antes de seguir; assinar
+  antes do fim completa o texto na hora. Sem cartões e sem quadro de rubrica; saiu o papel com
+  caneta-pena. Um toque na tela durante a escrita despeja o resto rápido (estilo diálogo de
+  videogame antigo). Cena em `OnboardingContractSigner.kt`.
+- **Medição (Acesso de uso):** cartão de privacidade sem o logo, sem o selo "Sigilo bancário" e
+  sem "Nada sai do seu celular"; frase e garantias encurtadas; corpo do texto encurtado.
+- **Fim do "tranca":** "Agora, a tranca." → "Agora, o bloqueio."; todos os textos em pt
+  (onboarding, Home "BLOQUEADO"/"Tudo bloqueado", Recibos, Extrato, Sobre, aviso do 1º dia) falam
+  em "bloqueio"/"bloqueado".
+- **Debug:** `DeviceRegion` aceita um país forçado em `files/debug_region` (só build debug) —
+  o emulador vem com chip "us" e sem root, e as capturas precisavam de R$.
+- **Smoke test:** o script fecha o aviso "Limit cut" depois de salvar 1 min (o app agora já entra
+  com limite padrão, então salvar um limite menor conta como redução).
+
 ## [2026-12-01] — Livro-razão de configurações + "Apagar meus dados" + backup do histórico
 **Tipo:** feature | regra
 **Épico:** E28 (Parte A)

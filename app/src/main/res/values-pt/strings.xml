@@ -32,7 +32,7 @@
     <string name="home_info_saved_title">Dinheiro economizado</string>
     <string name="home_info_saved_body">Cada dia em que um app bateu no limite e você saiu da tela de bloqueio sem pagar conta como um passe do dia não comprado, ao preço de hoje. Dias em que você pagou não contam. Resistir é o único desconto da casa.</string>
     <string name="home_info_blocked_title">Bloqueado agora</string>
-    <string name="home_info_blocked_body">Apps monitorados que bateram no limite diário e estão trancados neste momento. A conta fechou; a fatura está na mesa.</string>
+    <string name="home_info_blocked_body">Apps monitorados que bateram no limite diário e estão bloqueados neste momento. A conta fechou; a fatura está na mesa.</string>
     <string name="home_info_addiction_title">Rastreador de vício</string>
     <string name="home_info_addiction_body">Quantas vezes você tentou abrir um app bloqueado hoje. Cada tentativa é arquivada. A gente não julga — a gente conta.</string>
     <string name="home_no_events">Nenhum bloqueio hoje. O mercado está impressionado.</string>
@@ -317,7 +317,7 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <string name="pref_history">Recibos</string>
     <string name="pref_history_value">Cada bloqueio e cada resgate</string>
     <string name="pref_about">Sobre o DollarBlock</string>
-    <string name="about_body">O DollarBlock coloca um preço no tempo que você disse que não queria mais perder. Você escolhe os apps, você define os limites e, passado o limite, o app tranca — desbloquear hoje custa um passe do dia. Nada aqui é escondido: o app não é vírus, não sequestra o seu celular e nunca obriga pagamento nenhum. Você sempre pode escolher não pagar, e pode desativar a monitoria de qualquer app na aba Apps quando quiser. A gente só cumpre o combinado que você fez com você mesmo.</string>
+    <string name="about_body">O DollarBlock coloca um preço no tempo que você disse que não queria mais perder. Você escolhe os apps, você define os limites e, passado o limite, o app é bloqueado — desbloquear hoje custa um passe do dia. Nada aqui é escondido: o app não é vírus, não sequestra o seu celular e nunca obriga pagamento nenhum. Você sempre pode escolher não pagar, e pode desativar a monitoria de qualquer app na aba Apps quando quiser. A gente só cumpre o combinado que você fez com você mesmo.</string>
     <string name="about_version">Versão %1$s</string>
     <string name="pref_currency">Moeda</string>
     <string name="pref_currency_body">Só para exibição — o passe do dia é cobrado na moeda da sua conta do Google Play.</string>
@@ -354,7 +354,7 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <string name="history_empty">Ainda não há recibos.\nCada bloqueio e cada resgate ficam arquivados aqui.</string>
     <string name="history_back">Voltar</string>
     <string name="history_entry_paid">Pago</string>
-    <string name="history_entry_locked">Trancado, sem cobrança</string>
+    <string name="history_entry_locked">Bloqueado, sem cobrança</string>
 
     <!-- Block service strings (used in AccessibilityService declaration) -->
     <string name="block_section_title">Bloqueio de apps</string>
@@ -479,8 +479,10 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <!-- Onboarding (E2 — first run) -->
     <string name="onb_welcome_title">Tempo é dinheiro. O seu está vazando.</string>
     <string name="onb_penalty_title">O contrato</string>
-    <string name="onb_contract_header">DOLLARBLOCK · ACORDO</string>
+    <string name="onb_contract_title">O combinado.</string>
+    <string name="onb_contract_subtitle">Quatro cláusulas, sem letra miúda.</string>
     <string name="onb_contract_footer">Ao assinar, você concorda em ser cobrado pelas suas próprias desculpas.</string>
+    <string name="onb_contract_paper_sign">Assinatura</string>
     <string name="onb_summary_no_usage_title">Medição ligada</string>
     <string name="onb_summary_no_usage_body">Nenhum uso registrado ainda nesta semana. Seus apps mais usados vão aparecer aqui conforme você usa o celular.</string>
     <string name="onb_a11y_disclosure_title">Como o DollarBlock usa a Acessibilidade</string>
@@ -502,8 +504,8 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <string name="onb_perm_not_now">Agora não</string>
     <string name="onb_perm_usage_title">Primeiro, contar o tempo.</string>
     <string name="onb_perm_usage_without">Sem medição não tem limite nem bloqueio. O DollarBlock vira enfeite.</string>
-    <string name="onb_perm_accessibility_title">Agora, a tranca.</string>
-    <string name="onb_perm_accessibility_without">O DollarBlock segue medindo, mas não tranca nada. O limite vira sugestão — e você sabe como isso termina.</string>
+    <string name="onb_perm_accessibility_title">Agora, o bloqueio.</string>
+    <string name="onb_perm_accessibility_without">O DollarBlock segue medindo, mas não bloqueia nada. O limite vira sugestão — e você sabe como isso termina.</string>
     <string name="onb_perm_overlay_without">A tela de bloqueio pode chegar atrasada — ou nem chegar. Você estoura o limite e o app continua aberto, como se nada fosse.</string>
     <string name="onb_skip_required_title">Seguir sem %1$s?</string>
     <string name="onb_skip_required_body">%1$s\n\nDá pra conceder depois, no Perfil.</string>
@@ -516,24 +518,23 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <string name="onb_entry_body">Aviso de tempo de tela a gente ignora. Conta pra pagar, não. O DollarBlock põe preço no tempo que os apps te tomam.</string>
     <string name="onb_entry_meter_label">Desde que você abriu o DollarBlock</string>
     <string name="onb_entry_meter_note">Cada minuto de tela vale %1$s (referência: salário de %2$s/mês).</string>
-    <string name="onb_clause_label">Cláusula %1$d</string>
-    <string name="onb_clause_1">Você escolhe os aplicativos que roubam seu tempo e define um limite diário para cada um.</string>
-    <string name="onb_clause_2">Passou do limite, o app tranca. Precisa dele? O passe custa %1$s e vale até meia-noite. É assim que te incentivamos a se libertar.</string>
-    <string name="onb_clause_3">Quer sair? É de graça e a qualquer momento. Mas lembre-se: o tempo perdido dinheiro nenhum pode comprar.</string>
-    <string name="onb_clause_4">Agora é com você! Ao assinar, você mostra sua determinação em recuperar a moeda mais valiosa e escassa: o seu tempo. Estamos aqui para comprar essa batalha ao seu lado.</string>
+    <string name="onb_clause_1">Você escolhe os apps que roubam seu tempo e o limite de cada um.</string>
+    <string name="onb_clause_2">Passou do limite, o app é bloqueado. O passe do dia custa %1$s e vale até meia-noite.</string>
+    <string name="onb_clause_3">Sair é de graça, a qualquer hora.</string>
+    <string name="onb_clause_4">O tempo perdido, dinheiro nenhum compra de volta.</string>
     <string name="onb_sign">Assinar o contrato</string>
-    <string name="onb_measure_body">O mesmo tempo de tela que o seu celular já mede. É só disso que a conta precisa.</string>
+    <string name="onb_measure_body">O mesmo tempo de tela que o seu celular já mede.</string>
     <string name="onb_measure_result_title">Sua última semana custou %1$s</string>
     <string name="onb_measure_result_body">%1$s nos apps que mais te tomaram tempo.</string>
     <string name="onb_measure_result_note">Na referência de %1$s/mês. Dá pra pôr o seu salário depois, na Home.</string>
-    <string name="onb_lock_body">Pra trancar o app na hora certa, o DollarBlock precisa saber qual app está aberto.</string>
-    <string name="onb_lock_privacy">Não lê sua tela, o que você digita nem suas senhas.</string>
+    <string name="onb_lock_body">Pra mostrar a tela de bloqueio na hora certa, o DollarBlock precisa saber qual app está aberto.</string>
+    <string name="onb_lock_privacy">Só o tempo de uso. Nada mais.</string>
     <string name="onb_a11y_tutorial_description">Passos: em Acessibilidade, toque em DollarBlock, ligue a chave e toque em Permitir</string>
     <string name="onb_a11y_tutorial_open">Ver como ativar</string>
     <string name="onb_a11y_tutorial_close">Fechar</string>
+    <string name="onb_measure_trust_1">Não vê o que você faz nos apps.</string>
     <string name="onb_trust_lock_1">Só vê o nome do app que está aberto. Nunca o conteúdo.</string>
-    <string name="onb_trust_lock_2">Nada disso sai do seu celular.</string>
-    <string name="onb_trust_lock_3">Dá pra desligar quando quiser, nas Configurações do Android.</string>
+    <string name="onb_trust_lock_3">Desliga quando quiser.</string>
     <string name="onb_final_title">Últimos ajustes</string>
     <string name="onb_final_body">Mais um toque e a conta está aberta.</string>
     <string name="onb_final_note_when">agora</string>
@@ -543,7 +544,7 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <string name="onb_final_spam_facebook">Você tem 9 notificações novas.</string>
     <string name="onb_final_spam_x">Assuntos do momento para você.</string>
     <string name="onb_final_spam_description">Notificação do %1$s, toque para jogar no lixo</string>
-    <string name="onb_overlay_card_body">Faz a tranca aparecer por cima do app. Sem ela, em muitos celulares, o bloqueio nem aparece.</string>
+    <string name="onb_overlay_card_body">Faz a tela de bloqueio aparecer por cima do app. Sem isso, em muitos celulares, ela nem aparece.</string>
     <string name="onb_notifications_card_body">Um aviso antes do limite acabar. Sem propaganda, sem \"sentimos sua falta\".</string>
     <string name="onb_turn_on">Ativar</string>
     <string name="onb_open_tab">Abrir a conta</string>
@@ -612,11 +613,11 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <string name="home_tile_next">Próximo a fechar</string>
     <string name="home_tile_min">min</string>
     <string name="home_tile_next_none">Defina um limite</string>
-    <string name="home_tile_next_all_locked">Tudo trancado</string>
+    <string name="home_tile_next_all_locked">Tudo bloqueado</string>
     <string name="home_tile_next_day_pass">No passe do dia</string>
     <string name="home_apps_title">Apps na conta</string>
     <string name="home_apps_manage">Gerenciar</string>
-    <string name="home_app_locked">TRANCADO</string>
+    <string name="home_app_locked">BLOQUEADO</string>
     <string name="home_app_day_pass">PASSE DO DIA</string>
     <string name="home_app_usage">%1$d / %2$d min</string>
     <string name="home_app_usage_no_limit">%1$d min · sem limite</string>
@@ -653,7 +654,7 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <string name="home_hero_empty">A conta ainda está fechada. Escolha os apps e ela começa a correr.</string>
     <string name="home_budget_no_limits">sem limites ainda</string>
     <string name="home_apps_empty_title">Nenhum app na conta ainda</string>
-    <string name="home_apps_empty_body">Os apps que você escolher aparecem aqui, com o uso de hoje e o quanto falta para trancar.</string>
+    <string name="home_apps_empty_body">Os apps que você escolher aparecem aqui, com o uso de hoje e o quanto falta para o bloqueio.</string>
     <!-- E24: Extrato calendário + passe livre do 1º dia -->
     <string name="stat_hero_label">DIAS DENTRO DO LIMITE</string>
     <string name="stat_hero_count">%1$d de %2$d</string>
@@ -670,7 +671,7 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <string name="stat_info_calendar_footer">Dentro e aguentou contam como dentro do limite. Os dias usam o limite atual de cada app.</string>
     <string name="stat_legend_within">dentro</string>
     <string name="stat_legend_held">aguentou</string>
-    <string name="stat_legend_held_today">trancou</string>
+    <string name="stat_legend_held_today">bloqueou</string>
     <string name="stat_legend_free">passe livre</string>
     <string name="stat_legend_paid">pagou</string>
     <string name="stat_legend_over">passou</string>
@@ -678,7 +679,7 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <string name="stat_tone_within">Dentro do limite</string>
     <string name="stat_tone_within_today">Dentro do limite, por enquanto</string>
     <string name="stat_tone_held">A conta fechou e você aguentou</string>
-    <string name="stat_tone_held_today">Trancou hoje, sem pagar até agora</string>
+    <string name="stat_tone_held_today">Bloqueou hoje, sem pagar até agora</string>
     <string name="stat_tone_free">Passe livre, sem cobrança</string>
     <string name="stat_tone_over">Passou do limite</string>
     <string name="stat_tone_paid">Pagou o passe do dia</string>
@@ -691,7 +692,7 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <string name="stat_day_usage">%1$s de %2$s</string>
     <string name="pay_method_free_pass">Passe livre do 1º dia</string>
     <string name="apps_first_day_title">Primeiro dia por conta da casa?</string>
-    <string name="apps_first_day_body">Você já gastou %1$s no %2$s hoje, e o limite novo é %3$s. A conta fecharia agora.\n\nComo é o seu primeiro dia, o gerente aceita começar a contar amanhã. Ou tranca já, sem desconto.</string>
+    <string name="apps_first_day_body">Você já gastou %1$s no %2$s hoje, e o limite novo é %3$s. A conta fecharia agora.\n\nComo é o seu primeiro dia, o gerente aceita começar a contar amanhã. Ou bloqueia já, sem desconto.</string>
     <string name="apps_first_day_accept">Sim, hoje quero um passe livre</string>
     <string name="apps_first_day_decline">Não, pode bloquear. Estou determinado.</string>
     <plurals name="stat_streak">

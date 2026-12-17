@@ -4,6 +4,9 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.zIndex
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableStateListOf
@@ -17,6 +20,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.animation.core.snap
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,7 +49,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.PhonelinkLock
 import androidx.compose.material.icons.filled.PowerSettingsNew
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.Notifications
@@ -69,11 +76,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -84,14 +88,12 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -107,7 +109,6 @@ import com.dollarblock.feature.home.HomeMetrics
 import com.dollarblock.feature.home.text
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
-import kotlin.math.sin
 import kotlin.random.Random
 
 /** Quantas páginas de "papelada" (permissões) o onboarding tem — para o "Papelada N de M". */
@@ -276,238 +277,224 @@ private val clauses = listOf(
     R.string.onb_clause_4,
 )
 
-/** Tempo para a caneta escrever as quatro cláusulas inteiras. */
-private const val CONTRACT_WRITE_MS = 14_000
+/** Tempo para escrever as quatro cláusulas inteiras. */
+private const val CONTRACT_WRITE_MS = 7_000
 
 /**
- * "O contrato" — papel/mono do recibo de bloqueio (ver `InvoiceReceipt` em BlockActivity.kt).
- * Uma caneta escreve as cláusulas em sequência, letra a letra; o rodapé aparece quando ela
- * termina. A assinatura é o botão do rodapé ([SignButton]).
+ * Toque na tela durante a escrita: o resto do texto despeja rápido, como o diálogo de
+ * videogame antigo quando se aperta o botão (rápido, mas ainda dá pra ver correr).
+ */
+private const val CONTRACT_RUSH_MS_PER_CHAR = 1.2f
+private const val CONTRACT_RUSH_MIN_MS = 220
+private const val CONTRACT_RUSH_MAX_MS = 700
+
+/**
+ * "O combinado" — as quatro cláusulas numa trilha numerada: o texto se escreve sozinho, a
+ * linha entre os números vai enchendo junto e cada número acende quando sua cláusula termina.
+ * No fim, o escudo sobe segurando a folha do contrato, e o botão "Assinar" assina nela
+ * ([signProgress]). Um toque na tela enquanto escreve despeja o resto de uma vez (ver
+ * [CONTRACT_RUSH_MS_PER_CHAR]); assinar antes do fim também.
  */
 @Composable
-fun ContractPage(active: Boolean, modifier: Modifier = Modifier) {
-    val paper = Color(0xFFF7F4EC)
-    val ink = Color(0xFF1C2B26)
-
-    // Quantos caracteres já foram escritos, somando as cláusulas na ordem.
+fun ContractPage(active: Boolean, signProgress: () -> Float, modifier: Modifier = Modifier) {
     // A cláusula 2 cita o preço do passe na moeda do país.
     val currency = rememberDeviceCurrency()
     val passPrice = MoneyFormat.format(currency.dayPassPrice.toDouble(), currency).unbreakable()
     val clauseTexts = clauses.map {
         if (it == R.string.onb_clause_2) stringResource(it, passPrice) else stringResource(it)
     }
+    // Quantos caracteres já foram escritos, somando as cláusulas na ordem.
     val total = clauseTexts.sumOf { it.length }.toFloat()
     val animate = rememberAnimationsEnabled()
     val written = remember { Animatable(if (animate) 0f else total) }
+    // Depois do toque, a escrita normal não retoma (senão desaceleraria o despejo).
+    var rushed by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(active) {
         if (active && written.value < total) {
             delay(350)
-            written.animateTo(total, tween(CONTRACT_WRITE_MS, easing = LinearEasing))
+            if (!rushed) written.animateTo(total, tween(CONTRACT_WRITE_MS, easing = LinearEasing))
         }
     }
+    val scope = rememberCoroutineScope()
+    val rush = {
+        if (active && !rushed && written.value < total) {
+            rushed = true
+            val ms = ((total - written.value) * CONTRACT_RUSH_MS_PER_CHAR).roundToInt()
+                .coerceIn(CONTRACT_RUSH_MIN_MS, CONTRACT_RUSH_MAX_MS)
+            // Cancela a escrita lenta (o Animatable só tem uma animação por vez).
+            scope.launch { written.animateTo(total, tween(ms, easing = LinearEasing)) }
+        }
+    }
+    val scroll = rememberScrollState()
+    // Assinou: o texto termina na hora e a folha fica à vista para a assinatura aparecer nela.
+    val signing by remember { derivedStateOf { signProgress() > 0f } }
+    LaunchedEffect(signing) {
+        if (!signing) return@LaunchedEffect
+        rushed = true
+        written.snapTo(total)
+        scroll.animateScrollTo(scroll.maxValue)
+    }
+    val done = written.value >= total
     val footerAlpha by animateFloatAsState(
-        targetValue = if (written.value >= total) 1f else 0f,
-        animationSpec = tween(420),
+        targetValue = if (done) 1f else 0f,
+        animationSpec = tween(420, delayMillis = if (animate) 300 else 0),
         label = "contractFooter",
     )
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            // Qualquer toque na página (não o arrasto da rolagem) despeja o resto do texto.
+            .pointerInput(Unit) { detectTapGestures(onTap = { rush() }) }
+            .verticalScroll(scroll)
             .padding(top = 16.dp),
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(10.dp))
-                .background(paper)
-                .border(1.dp, ink.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
-                .padding(horizontal = 22.dp, vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                text = stringResource(R.string.onb_contract_header),
-                fontFamily = FontFamily.Monospace,
-                fontSize = 12.sp,
-                letterSpacing = 2.sp,
-                color = ink.copy(alpha = 0.55f),
-            )
-            Text(
-                text = stringResource(R.string.onb_penalty_title),
-                fontFamily = FontFamily.Monospace,
-                fontWeight = FontWeight.Bold,
-                fontSize = 28.sp,
-                color = ink,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = 10.dp, bottom = 14.dp),
-            )
-            ContractDivider(ink.copy(alpha = 0.35f))
+        Text(
+            text = stringResource(R.string.onb_penalty_title).uppercase(),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 2.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Text(
+            text = stringResource(R.string.onb_contract_title),
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+        Text(
+            text = stringResource(R.string.onb_contract_subtitle),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+        Column(modifier = Modifier.padding(top = 24.dp)) {
             var start = 0
             clauseTexts.forEachIndexed { index, text ->
                 val visible = (written.value - start).toInt().coerceIn(0, text.length)
                 start += text.length
-                Column(modifier = Modifier.padding(top = 14.dp)) {
-                    Text(
-                        text = stringResource(R.string.onb_clause_label, index + 1).uppercase(),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.5.sp,
-                        color = ink.copy(alpha = 0.5f),
-                        modifier = Modifier.graphicsLayer { alpha = (visible / 6f).coerceIn(0f, 1f) },
-                    )
-                    HandwrittenText(
-                        text = text,
-                        visible = visible,
-                        ink = Color(0xFF111C18), // tinta um tom mais escura que o resto do papel
-                        penWobble = written.value,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                }
-            }
-            Box(modifier = Modifier.graphicsLayer { alpha = footerAlpha }) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Spacer(Modifier.height(16.dp))
-                    ContractDivider(ink.copy(alpha = 0.35f))
-                    Text(
-                        text = stringResource(R.string.onb_contract_footer),
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 11.sp,
-                        color = ink.copy(alpha = 0.5f),
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.padding(top = 10.dp),
-                    )
-                }
+                ClauseRow(
+                    number = index + 1,
+                    text = text,
+                    visible = visible,
+                    last = index == clauseTexts.lastIndex,
+                    animate = animate,
+                )
             }
         }
-    }
-}
-
-@Composable
-private fun ContractDivider(color: Color, modifier: Modifier = Modifier) {
-    Canvas(
-        modifier
-            .fillMaxWidth()
-            .height(1.dp),
-    ) {
-        drawLine(
-            color = color,
-            start = Offset(0f, 0f),
-            end = Offset(size.width, 0f),
-            strokeWidth = 2f,
-            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)),
+        ContractSigner(
+            shown = done,
+            active = active,
+            animate = animate,
+            signProgress = signProgress,
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(top = 14.dp),
+        )
+        Text(
+            text = stringResource(R.string.onb_contract_footer),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 14.dp, bottom = 8.dp)
+                .graphicsLayer { alpha = footerAlpha },
         )
     }
 }
 
 /**
- * Texto sendo escrito: os primeiros [visible] caracteres em tinta, o resto já diagramado mas
- * transparente (nada pula de lugar enquanto escreve). Enquanto não termina, a pena fica
- * com a ponta no fim do que já foi escrito, balançando com [penWobble].
+ * Uma cláusula na trilha: o número numa bolinha e, embaixo dela, a linha até a próxima, que
+ * enche conforme o texto se escreve. O texto ainda não escrito já está diagramado, mas
+ * transparente (nada pula de lugar); um cursor marca onde a escrita está. Terminada, a
+ * bolinha acende com um pulinho.
  */
 @Composable
-private fun HandwrittenText(
-    text: String,
-    visible: Int,
-    ink: Color,
-    penWobble: Float,
-    modifier: Modifier = Modifier,
-) {
+private fun ClauseRow(number: Int, text: String, visible: Int, last: Boolean, animate: Boolean) {
+    val started = visible > 0
+    val complete = visible >= text.length
+    val accent = MaterialTheme.colorScheme.primary
+    val idle = MaterialTheme.colorScheme.outlineVariant
+    val lit by animateFloatAsState(
+        targetValue = if (complete) 1f else 0f,
+        animationSpec = if (animate) spring(dampingRatio = 0.45f, stiffness = 420f) else snap(),
+        label = "clauseLit",
+    )
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-    val writing = visible in 1 until text.length
-    Box(modifier = modifier) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min),
+    ) {
+        Box(
+            contentAlignment = Alignment.TopCenter,
+            modifier = Modifier
+                .width(28.dp)
+                .fillMaxHeight(),
+        ) {
+            if (!last) {
+                val fill = visible.toFloat() / text.length
+                Canvas(
+                    Modifier
+                        .padding(top = 32.dp, bottom = 4.dp)
+                        .width(2.dp)
+                        .fillMaxHeight(),
+                ) {
+                    val x = size.width / 2f
+                    drawLine(idle, Offset(x, 0f), Offset(x, size.height), size.width, cap = StrokeCap.Round)
+                    if (fill > 0f) {
+                        drawLine(accent, Offset(x, 0f), Offset(x, size.height * fill), size.width, cap = StrokeCap.Round)
+                    }
+                }
+            }
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(28.dp)
+                    .graphicsLayer {
+                        val s = 0.9f + 0.1f * lit
+                        scaleX = s
+                        scaleY = s
+                    }
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = lit.coerceIn(0f, 1f)))
+                    .border(1.5.dp, if (started) accent else idle, CircleShape),
+            ) {
+                Text(
+                    text = number.toString(),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = when {
+                        complete -> MaterialTheme.colorScheme.onPrimary
+                        started -> accent
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+        }
         Text(
             text = buildAnnotatedString {
                 append(text.substring(0, visible))
                 withStyle(SpanStyle(color = Color.Transparent)) { append(text.substring(visible)) }
             },
-            fontFamily = FontFamily.Monospace,
-            fontWeight = FontWeight.Medium, // tinta de pena: um pouco mais encorpada
-            fontSize = 14.sp,
-            lineHeight = 20.sp,
-            color = ink,
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurface,
             onTextLayout = { layout = it },
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 14.dp, top = 2.dp, bottom = if (last) 0.dp else 20.dp)
+                .drawWithContent {
+                    drawContent()
+                    // Cursor na ponta da escrita.
+                    val l = layout
+                    if (started && !complete && l != null) {
+                        val r = l.getCursorRect(visible)
+                        drawRect(accent, Offset(r.left, r.top + 2.dp.toPx()), Size(2.dp.toPx(), r.height - 4.dp.toPx()))
+                    }
+                },
         )
-        val cursor = layout?.takeIf { writing }?.getCursorRect(visible)
-        if (cursor != null) {
-            QuillPen(
-                modifier = Modifier
-                    .offset { IntOffset(cursor.left.roundToInt(), cursor.bottom.roundToInt()) }
-                    .graphicsLayer {
-                        // Ponta da pena no canto inferior esquerdo; sobe/desce e gira de leve.
-                        translationY = -size.height + sin(penWobble * 1.7f) * 2.dp.toPx()
-                        rotationZ = sin(penWobble * 0.9f) * 6f
-                        transformOrigin = TransformOrigin(0f, 1f)
-                    },
-            )
-        }
-    }
-}
-
-/**
- * Pena de escrever inclinada, com a ponta no canto inferior esquerdo do desenho: haste fina,
- * ponta molhada de tinta e as duas metades da pena (uma mais larga), com nervuras e entalhes.
- */
-@Composable
-private fun QuillPen(modifier: Modifier = Modifier) {
-    val vaneDark = Color(0xFF1F4D3C)
-    val vaneLight = Color(0xFF2F7358)
-    val barb = Color(0xFF9CC9A8)
-    val shaft = Color(0xFFE9E2C9)
-    val inkTip = Color(0xFF101A16)
-    Canvas(modifier = modifier.size(40.dp)) {
-        val s = size.width
-        val tip = Offset(0f, s)
-        val len = s * 1.3f                       // comprimento total da pena (em pé)
-        fun at(along: Float, across: Float) = Offset(tip.x + across, tip.y - along)
-        // Desenhada em pé (ponta embaixo) e girada 40° em torno da ponta.
-        rotate(degrees = 40f, pivot = tip) {
-            val vaneStart = len * 0.28f
-            val vaneEnd = len
-            // Metade larga (esquerda) e metade estreita (direita), em curvas de folha.
-            val wide = Path().apply {
-                moveTo(at(vaneStart, 0f).x, at(vaneStart, 0f).y)
-                val c1 = at(len * 0.45f, -s * 0.24f)
-                val p1 = at(len * 0.8f, -s * 0.2f)
-                quadraticTo(c1.x, c1.y, p1.x, p1.y)
-                val c2 = at(len * 0.97f, -s * 0.12f)
-                val p2 = at(vaneEnd, 0f)
-                quadraticTo(c2.x, c2.y, p2.x, p2.y)
-                close()
-            }
-            val narrow = Path().apply {
-                moveTo(at(vaneStart + len * 0.06f, 0f).x, at(vaneStart + len * 0.06f, 0f).y)
-                val c1 = at(len * 0.55f, s * 0.13f)
-                val p1 = at(len * 0.86f, s * 0.1f)
-                quadraticTo(c1.x, c1.y, p1.x, p1.y)
-                val c2 = at(len * 0.97f, s * 0.05f)
-                val p2 = at(vaneEnd, 0f)
-                quadraticTo(c2.x, c2.y, p2.x, p2.y)
-                close()
-            }
-            drawPath(wide, vaneDark)
-            drawPath(narrow, vaneLight)
-            // Nervuras: riscos finos saindo da haste para cima e para fora.
-            for (k in 1..7) {
-                val a = vaneStart + (vaneEnd - vaneStart) * k / 8.5f
-                val reach = 0.75f - 0.35f * ((k - 4).let { it * it } / 16f)
-                drawLine(barb.copy(alpha = 0.55f), at(a, 0f), at(a + len * 0.07f, -s * 0.2f * reach), strokeWidth = s * 0.012f)
-                drawLine(barb.copy(alpha = 0.4f), at(a, 0f), at(a + len * 0.06f, s * 0.1f * reach), strokeWidth = s * 0.01f)
-            }
-            // Entalhes nas bordas da pena (a "pluma" separando).
-            drawLine(Color(0xFFF7F4EC), at(len * 0.52f, -s * 0.23f), at(len * 0.58f, -s * 0.15f), strokeWidth = s * 0.02f)
-            drawLine(Color(0xFFF7F4EC), at(len * 0.7f, s * 0.12f), at(len * 0.74f, s * 0.07f), strokeWidth = s * 0.018f)
-            // Haste: do fim da pena até a ponta, afinando.
-            drawLine(shaft, at(len * 1.02f, 0f), at(len * 0.08f, 0f), strokeWidth = s * 0.035f, cap = StrokeCap.Round)
-            // Ponta cortada, molhada de tinta.
-            val nib = Path().apply {
-                moveTo(tip.x, tip.y)
-                lineTo(at(len * 0.12f, -s * 0.03f).x, at(len * 0.12f, -s * 0.03f).y)
-                lineTo(at(len * 0.12f, s * 0.03f).x, at(len * 0.12f, s * 0.03f).y)
-                close()
-            }
-            drawPath(nib, inkTip)
-        }
     }
 }
 
@@ -629,14 +616,13 @@ fun MeasurementPage(
                     )
                 }
             }
-            // O mesmo cofre de segurança da Tranca, com as mesmas garantias.
+            // Cartão de privacidade: uma frase e duas garantias curtas.
             Reveal(active, order = 4) {
                 SecurityVault(
                     active = active,
                     titleRes = R.string.onb_lock_privacy,
                     points = listOf(
-                        SecurityPoint(Icons.Filled.VisibilityOff, R.string.onb_trust_lock_1),
-                        SecurityPoint(Icons.Filled.PhonelinkLock, R.string.onb_trust_lock_2),
+                        SecurityPoint(Icons.Filled.VisibilityOff, R.string.onb_measure_trust_1),
                         SecurityPoint(Icons.Filled.PowerSettingsNew, R.string.onb_trust_lock_3),
                     ),
                     firstOrder = 4,
@@ -860,7 +846,7 @@ private fun SummaryAppRow(entry: QuickSummaryEntry, color: Color, progress: Floa
 }
 
 // ---------------------------------------------------------------------------------------
-// 4. A tranca (Acessibilidade)
+// 4. O bloqueio (Acessibilidade)
 // ---------------------------------------------------------------------------------------
 
 @Composable
