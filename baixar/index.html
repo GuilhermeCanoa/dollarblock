@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Baixar o DollarBlock</title>
+  <meta name="description" content="DollarBlock no Google Play.">
+  <link rel="icon" href="../icon.png">
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0A241D; color: #fff;
+      font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; line-height: 1.5; text-align: center; }
+    main { max-width: 420px; padding: 2rem 1.5rem; }
+    .icone { width: 104px; height: 104px; border-radius: 24px; }
+    h1 { font-size: 2rem; margin: 1rem 0 1.75rem; }
+    a { display: inline-block; }
+    a img { display: block; width: 280px; max-width: 100%; height: auto; }
+    p { color: #A0B2AE; margin: 1.75rem 0 0; }
+    b { color: #fff; }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="icone" src="../icon.png" alt="DollarBlock">
+    <h1>DollarBlock</h1>
+    <a id="play" href="https://play.google.com/store/apps/details?id=com.dollarblock&amp;referrer=utm_source%3Dinstagram%26utm_medium%3Dorganic%26utm_campaign%3Dbio"><img src="google-play.png" alt="Disponível no Google Play"></a>
+    <p>Não abriu? Toque nos três pontos no alto da tela e em <b>abrir no navegador</b>. Ou busque <b>DollarBlock</b> no Google Play.</p>
+  </main>
+  <script>
+    // Vai sozinho para a Play uma vez só; quem voltar encontra o botão
+    var jaFoi = false;
+    try { jaFoi = sessionStorage.getItem("play"); sessionStorage.setItem("play", "1"); } catch (e) {}
+    if (!jaFoi) setTimeout(function () { location.href = document.getElementById("play").href; }, 700);
+  </script>
+</body>
+</html>
