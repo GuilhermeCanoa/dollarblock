@@ -1,9 +1,52 @@
 # Spec: Mensuração — atribuição de anúncios (Meta) e funil de produto
 
-**Status:** draft (aguardando aprovação do dono do produto — nada implementado)
+**Status:** in-progress (Frente B, métricas de uso: implementada na 1.3.0. Frente A, Meta: não iniciada)
 **Épico:** E22
 **Data de criação:** 2026-10-26
-**Última atualização:** 2026-10-26
+**Última atualização:** 2026-12-24
+
+---
+
+## O que foi implementado na 1.3.0 (vale sobre o rascunho abaixo)
+
+Decisões do dono em 2026-12-24: só métricas de uso (Meta fica para depois) e envio **ligado por
+padrão, com aviso e opção de desligar**, em vez do opt-in proposto abaixo.
+
+- **Destino:** Firebase Analytics, projeto `dollarblock-app` (plano Spark, sem faturamento).
+  `app/google-services.json` fica fora do git (repositório público); o `pre-release-check.sh` exige o
+  arquivo. Sem ele, ou em build de debug, os eventos só vão para o logcat (`DollarBlockMetrics`).
+- **Aviso:** linha na 1ª página do onboarding; diálogo único para quem já usava o app. Nada é
+  enviado antes de o aviso aparecer. Chave em Perfil › Preferências › Métricas de uso. Desligar troca
+  o identificador; "Apagar meus dados" também troca, mas não religa o que foi desligado.
+- **Privacidade no código:** `AnalyticsEvent` é fechado (enums, booleanos e faixas). Firebase só em
+  `core/analytics`, e `service/` não pode importar métricas: o `pre-release-check.sh` confere. Sem
+  `AD_ID`, sem ANDROID_ID, sem anúncio personalizado.
+- **Livro-razão como fonte:** `LedgerRepositoryImpl.record` traduz cada ação por
+  `analyticsEventFor`. Um `LedgerType` novo obriga a decidir se vira métrica (o `when` é exaustivo).
+
+| Evento | Parâmetro | Quando |
+|---|---|---|
+| `screen_view` | `screen_name`: home, apps, statement, profile, receipts, block | tela à vista |
+| `onboarding_step` | `step`: 1_entry … 5_final_settings | página do onboarding à vista |
+| `onboarding_completed` | `required_ok` | fim do onboarding |
+| `permission_granted` | `permission` | concedida no onboarding |
+| `permission_state` | `permission`, `state` | vista ligada/desligada depois |
+| `app_monitored`, `app_unmonitored`, `app_removed` | — | app entra, sai ou é apagado da conta |
+| `limit_changed` | `change`: set, increased, reduced, removed | mudança de limite |
+| `block_shown` | — | tela de bloqueio aberta |
+| `block_pay_tapped`, `block_pay_canceled`, `block_pay_failed` | — | tentativa de pagar |
+| `block_left` | `exit`: back, exit, keep_money, stat | saiu sem pagar |
+| `day_pass_granted` | `kind`: paid, courtesy, first_day_free | app liberado no dia |
+| `setting_changed` | `setting`, `value` | tema, idioma, moeda, salário (só on/off), avisos |
+| `data_erased` | — | "Apagar meus dados" |
+
+Propriedade de usuário: `monitored_apps` (0, 1, 2, 3-5, 6+). O Firebase ainda registra sozinho
+`first_open`, `session_start`, `user_engagement`, `app_update`, `app_remove` e `in_app_purchase` (com
+produto e preço).
+
+**Pendente:** Frente A (Meta) e painel de leitura. Para ver os parâmetros nos relatórios, registrar
+`screen_name`, `step`, `exit`, `kind`, `change`, `permission`, `state`, `setting` e `value` como
+dimensões personalizadas no GA4.
 
 ---
 

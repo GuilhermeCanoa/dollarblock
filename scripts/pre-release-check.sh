@@ -87,6 +87,26 @@ if git ls-files --error-unmatch local.properties >/dev/null 2>&1; then
 fi
 echo "  ✅ local.properties fora do controle de versão"
 
+# ——— Métricas de uso (E22): destino configurado e regras de privacidade do código ———
+if ! grep -q '"package_name": "com.dollarblock"' app/google-services.json 2>/dev/null; then
+  echo "  ❌ app/google-services.json ausente — a versão sairia sem métricas. Baixe do console do Firebase (projeto dollarblock-app)."
+  exit 1
+fi
+if git ls-files --error-unmatch app/google-services.json >/dev/null 2>&1; then
+  echo "  ❌ app/google-services.json está versionado — o repositório é público. Remova do índice."
+  exit 1
+fi
+SRC=app/src/main/java/com/dollarblock
+if grep -rl 'com.google.firebase' "$SRC" | grep -v -e /core/analytics/ -e /di/AnalyticsModule.kt; then
+  echo "  ❌ Firebase importado fora de core/analytics (arquivos acima)."
+  exit 1
+fi
+if grep -rl 'core.analytics' "$SRC/service"; then
+  echo "  ❌ service/ não pode usar métricas: nada da Acessibilidade sai do aparelho (arquivos acima)."
+  exit 1
+fi
+echo "  ✅ métricas: Firebase configurado, isolado e fora do serviço de Acessibilidade"
+
 # ——— 3. AAB assinado (opcional) ———
 if [ "$BUILD_BUNDLE" = "1" ]; then
   step "Bundle de release assinado"

@@ -35,8 +35,10 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.dollarblock.core.FeatureFlags
+import com.dollarblock.core.analytics.AnalyticsScreen
 import com.dollarblock.core.designsystem.DollarBlockTheme
 import com.dollarblock.core.designsystem.components.BrandShield
 import com.dollarblock.core.designsystem.components.DollarBlockDialog
@@ -55,6 +57,7 @@ import kotlinx.coroutines.launch
 import com.dollarblock.data.local.prefs.AppTheme
 import com.dollarblock.data.permissions.AppPermission
 import com.dollarblock.feature.onboarding.OnboardingScreen
+import com.dollarblock.feature.profile.HISTORY_ROUTE
 import com.dollarblock.feature.onboarding.OnboardingViewModel
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
@@ -175,6 +178,16 @@ private fun MainTabs(
         onLaunchRequestHandled()
     }
 
+    // Métricas (E22): qual tela está à vista. settledPage ignora as abas de passagem.
+    val route = navController.currentBackStackEntryAsState().value?.destination?.route
+    val visibleScreen = when (route) {
+        null -> null
+        HISTORY_ROUTE -> AnalyticsScreen.RECEIPTS
+        else -> TopLevelDestination.entries[pagerState.settledPage].analyticsScreen()
+    }
+    LaunchedEffect(visibleScreen) { visibleScreen?.let(mainViewModel::onScreenShown) }
+    val metricsNoticeShown by mainViewModel.metricsNoticeShown.collectAsStateWithLifecycle()
+
     // Aviso diário de app degradado: sem as permissões a conta não mede nem bloqueia.
     // Re-checa a cada retorno ao foreground; o ViewModel limita a 1 exibição por dia.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { mainViewModel.checkPermissionNag() }
@@ -202,6 +215,20 @@ private fun MainTabs(
                 scope.launch { pagerState.goToTab(TopLevelDestination.STATISTICS) }
             },
         )
+    }
+
+    if (metricsNoticeShown == false) {
+        DollarBlockDialog(
+            // Exige resposta: tocar fora não conta como aviso lido.
+            onDismissRequest = {},
+            title = stringResource(R.string.metrics_notice_title),
+            body = stringResource(R.string.metrics_notice_body),
+            confirmText = stringResource(R.string.metrics_notice_ok),
+            onConfirm = { mainViewModel.answerMetricsNotice(keepEnabled = true) },
+            dismissText = stringResource(R.string.metrics_notice_off),
+            onDismiss = { mainViewModel.answerMetricsNotice(keepEnabled = false) },
+        )
+        return
     }
 
     missingPermissions?.let { missing ->
@@ -245,6 +272,13 @@ private fun PermissionNagDialog(
             }
         }
     }
+}
+
+private fun TopLevelDestination.analyticsScreen(): AnalyticsScreen = when (this) {
+    TopLevelDestination.HOME -> AnalyticsScreen.HOME
+    TopLevelDestination.APPS -> AnalyticsScreen.APPS
+    TopLevelDestination.STATISTICS -> AnalyticsScreen.STATEMENT
+    TopLevelDestination.PROFILE -> AnalyticsScreen.PROFILE
 }
 
 private fun permissionNameRes(permission: AppPermission): Int = when (permission) {

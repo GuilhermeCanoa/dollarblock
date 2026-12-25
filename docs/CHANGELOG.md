@@ -12,6 +12,21 @@ Descrição funcional.
 
 ---
 
+## [2026-12-24] — Métricas de uso (Firebase Analytics) e Kotlin 2.3
+**Tipo:** feature | regra | config
+**Épico:** E22 (Frente B)
+
+- **Métricas de uso:** telas abertas, etapas do onboarding, permissões, apps na conta, mudança de
+  limite (só a direção), tela de bloqueio e seus desfechos, passe do dia e preferências. Tabela
+  completa no spec E22. Nunca vão nome de app, minutos, limites ou salário.
+- **Regra:** ligadas por padrão depois do aviso (linha no onboarding; diálogo único para quem já
+  usava). Chave em Perfil › Preferências › Métricas de uso.
+- **Sigilo bancário** reescrito em pt/en/hi: não diz mais que não há rastreador de estatísticas.
+- **pre-release-check:** exige `google-services.json` e barra Firebase fora de `core/analytics` e
+  métricas em `service/`.
+- **Ferramentas:** Kotlin 2.0.21 → 2.3.21, KSP 2.3.16, AGP 8.13.2, Hilt 2.58, Room 2.8.5,
+  androidx.hilt 1.3.0. O Firebase atual exige Kotlin 2.3+.
+
 ## [2026-12-16] — Texto do Extrato corrigido: limite daquele dia
 **Tipo:** bugfix
 **Épico:** E28

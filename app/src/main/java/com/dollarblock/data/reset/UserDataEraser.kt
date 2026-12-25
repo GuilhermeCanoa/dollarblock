@@ -1,5 +1,6 @@
 package com.dollarblock.data.reset
 
+import com.dollarblock.core.analytics.Analytics
 import com.dollarblock.data.local.db.DollarBlockDatabase
 import com.dollarblock.data.local.prefs.BlockPreferences
 import com.dollarblock.data.local.prefs.CelebrationPreferences
@@ -38,8 +39,11 @@ class UserDataEraser @Inject constructor(
     private val celebrationPreferences: CelebrationPreferences,
     private val permissionNagPreferences: PermissionNagPreferences,
     private val onboardingPreferences: OnboardingPreferences,
+    private val analytics: Analytics,
 ) {
     suspend fun eraseAll() = withContext(NonCancellable + Dispatchers.IO) {
+        // Métricas (E22): identificador novo, sem ligação com o anterior.
+        analytics.resetIdentity()
         database.clearAllTables()
         ledgerRepository.record(LedgerType.DATA_RESET, LedgerSource.PROFILE)
         blockPreferences.reset()

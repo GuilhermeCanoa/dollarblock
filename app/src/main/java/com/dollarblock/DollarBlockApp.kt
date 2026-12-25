@@ -3,13 +3,18 @@ package com.dollarblock
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.dollarblock.core.analytics.AnalyticsConsent
 import com.dollarblock.core.locale.LocaleManager
 import com.dollarblock.data.local.prefs.LanguagePreferences
 import com.dollarblock.service.accessibility.LimitWarningNotifier
 import com.dollarblock.service.monitoring.UsageSyncScheduler
 import com.dollarblock.service.nudge.NudgeNotifier
 import dagger.hilt.android.HiltAndroidApp
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
@@ -36,6 +41,9 @@ class DollarBlockApp : Application(), Configuration.Provider {
     @Inject
     lateinit var nudgeNotifier: NudgeNotifier
 
+    @Inject
+    lateinit var analyticsConsent: AnalyticsConsent
+
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder()
             .setWorkerFactory(workerFactory)
@@ -53,5 +61,6 @@ class DollarBlockApp : Application(), Configuration.Provider {
         usageSyncScheduler.schedule()
         limitWarningNotifier.ensureChannel()
         nudgeNotifier.ensureChannel()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch { runCatching { analyticsConsent.applyStored() } }
     }
 }

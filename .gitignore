@@ -20,3 +20,6 @@ local.properties
 
 # Capturas para a Play Store (geradas localmente) — não versionar
 /capturas-play-store/
+
+# Config do Firebase (E22): baixar do console do Firebase, projeto dollarblock-app
+/app/google-services.json

@@ -3,6 +3,10 @@ package com.dollarblock.feature.profile
 import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dollarblock.core.analytics.Analytics
+import com.dollarblock.core.analytics.AnalyticsConsent
+import com.dollarblock.core.analytics.AnalyticsEvent
+import com.dollarblock.core.analytics.AnalyticsSetting
 import com.dollarblock.data.local.db.dao.EventDao
 import com.dollarblock.core.locale.LocaleManager
 import com.dollarblock.data.local.prefs.AppLanguage
@@ -62,6 +66,8 @@ class ProfileViewModel @Inject constructor(
     private val moneyPreferences: MoneyPreferences,
     private val notificationPreferences: NotificationPreferences,
     private val nudgePreferences: NudgePreferences,
+    private val analytics: Analytics,
+    private val analyticsConsent: AnalyticsConsent,
     monitoredAppRepository: MonitoredAppRepository,
     eventDao: EventDao,
 ) : ViewModel() {
@@ -73,6 +79,7 @@ class ProfileViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), AppTheme.DARK)
 
     fun setTheme(theme: AppTheme) {
+        logSetting(AnalyticsSetting.THEME, theme)
         viewModelScope.launch { themePreferences.setTheme(theme) }
     }
 
@@ -84,6 +91,7 @@ class ProfileViewModel @Inject constructor(
      * Activities para refletir os novos recursos imediatamente).
      */
     fun setLanguage(language: AppLanguage) {
+        logSetting(AnalyticsSetting.LANGUAGE, language)
         viewModelScope.launch {
             languagePreferences.setLanguage(language)
             LocaleManager.apply(language)
@@ -123,6 +131,7 @@ class ProfileViewModel @Inject constructor(
             val previous = moneyPreferences.currencyPreference.first()
             moneyPreferences.setCurrencyPreference(preference)
             if (previous != preference) {
+                logSetting(AnalyticsSetting.CURRENCY, preference)
                 ledgerRepository.record(
                     type = LedgerType.CURRENCY_SET,
                     source = LedgerSource.PROFILE,
@@ -137,6 +146,7 @@ class ProfileViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setNotificationsEnabled(enabled: Boolean) {
+        analytics.log(AnalyticsEvent.SettingChanged(AnalyticsSetting.LIMIT_WARNINGS, enabled))
         viewModelScope.launch { notificationPreferences.setEnabled(enabled) }
     }
 
@@ -144,8 +154,20 @@ class ProfileViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     fun setNudgesEnabled(enabled: Boolean) {
+        analytics.log(AnalyticsEvent.SettingChanged(AnalyticsSetting.REMINDERS, enabled))
         viewModelScope.launch { nudgePreferences.setEnabled(enabled) }
     }
+
+    /** Métricas de uso (E22): ligadas por padrão, desligáveis aqui. */
+    val metricsEnabled: StateFlow<Boolean> = analyticsConsent.enabled
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+
+    fun setMetricsEnabled(enabled: Boolean) {
+        viewModelScope.launch { analyticsConsent.setEnabled(enabled) }
+    }
+
+    private fun logSetting(setting: AnalyticsSetting, value: Enum<*>) =
+        analytics.log(AnalyticsEvent.SettingChanged(setting, value))
 
     /** Re-lê o estado das permissões. Barato — seguro chamar em cada ON_RESUME. */
     fun refresh() {

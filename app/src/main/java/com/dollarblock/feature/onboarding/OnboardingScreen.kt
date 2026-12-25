@@ -90,6 +90,8 @@ fun OnboardingScreen(
     val signProgress = remember { Animatable(0f) }
     val currentPage = pages[pagerState.currentPage]
 
+    LaunchedEffect(pagerState.settledPage) { viewModel.onPageShown(pages[pagerState.settledPage]) }
+
     fun goTo(index: Int) {
         scope.launch { pagerState.animateScrollToPage(index) }
     }
@@ -225,11 +227,22 @@ fun OnboardingScreen(
                     .padding(top = 16.dp),
             ) {
                 when (currentPage) {
-                    OnboardingPage.Entry -> PrimaryActionButton(
-                        text = stringResource(R.string.onb_continue),
-                        onClick = ::next,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    OnboardingPage.Entry -> {
+                        PrimaryActionButton(
+                            text = stringResource(R.string.onb_continue),
+                            onClick = ::next,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            text = stringResource(R.string.metrics_onboarding_notice),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 8.dp),
+                        )
+                    }
                     OnboardingPage.Contract -> SignButton(
                         text = stringResource(R.string.onb_sign),
                         progress = signProgress,

@@ -3,6 +3,9 @@ package com.dollarblock.feature.apps
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dollarblock.core.analytics.Analytics
+import com.dollarblock.core.analytics.AnalyticsEvent
+import com.dollarblock.core.analytics.DayPassKind
 import com.dollarblock.data.apps.InstalledApp
 import com.dollarblock.data.apps.InstalledAppsProvider
 import com.dollarblock.data.local.prefs.BlockPreferences
@@ -114,6 +117,7 @@ class AppsViewModel @Inject constructor(
     private val usageStatsProvider: UsageStatsProvider,
     private val eventsRepository: EventsRepository,
     private val moneyPreferences: MoneyPreferences,
+    private val analytics: Analytics,
 ) : ViewModel() {
 
     private val installedApps = MutableStateFlow<List<InstalledApp>>(emptyList())
@@ -318,6 +322,7 @@ class AppsViewModel @Inject constructor(
         _firstDayOffer.value = null
         firstDayAnswered += offer.packageName
         blockPreferences.grantUnlockForToday(offer.packageName)
+        analytics.log(AnalyticsEvent.DayPassGranted(DayPassKind.FIRST_DAY_FREE))
         viewModelScope.launch {
             monitoredAppRepository.setDailyLimit(offer.packageName, offer.limitMinutes, LedgerSource.FREE_PASS_DIALOG)
             eventsRepository.recordUnlock(

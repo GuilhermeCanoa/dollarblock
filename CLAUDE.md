@@ -206,6 +206,17 @@ Production (`pk_live_`/`sk_live_`, `ENVIRONMENT_PRODUCTION`, merchantId, key out
 
 **Ledger rule (E28):** any new user-facing setting that changes how the past is judged (limits, monitoring, price inputs) must record a `LedgerEvent` via `LedgerRepository` in the same write path. The DB (only the DB) is in Android Auto Backup, client-side encrypted; "Apagar meus dados" (`UserDataEraser`) is the user-facing reset.
 
+### Usage metrics (E22)
+
+`core/analytics` is the only place that talks to Firebase. Log through `Analytics.log(AnalyticsEvent…)`;
+`AnalyticsEvent` is closed on purpose (enums/booleans/buckets) — never add a free-text parameter, app
+name, minutes, limit or salary. Ledger events become metrics in `analyticsEventFor`, so a new
+`LedgerType` must decide there. `service/` must not import `core.analytics` (enforced by
+`pre-release-check.sh`). Collection is on by default only after the notice was shown
+(`AnalyticsConsent`), and can be turned off in Profile. Debug builds only log to logcat
+(`DollarBlockMetrics`). `app/google-services.json` is gitignored: download it from the Firebase
+project `dollarblock-app`; without it the app builds but sends nothing.
+
 ### Hilt modules
 
 Split **per feature** in `di/` to minimize merge conflicts between parallel devs (see `docs/MERGE_HOTSPOTS.md`): `DatabaseModule` provides only the `DollarBlockDatabase`; `EventsModule` provides `EventDao` + binds `EventsRepository`; `MonitoredAppModule` provides `MonitoredAppDao`/`DailyUsageDao` + binds `MonitoredAppRepository`. Add a new feature's DI in its own module file — don't edit another feature's module.

@@ -101,6 +101,7 @@ fun ProfileScreen(
     val currencyPreference by viewModel.currencyPreference.collectAsStateWithLifecycle()
     val notificationsEnabled by viewModel.notificationsEnabled.collectAsStateWithLifecycle()
     val nudgesEnabled by viewModel.nudgesEnabled.collectAsStateWithLifecycle()
+    val metricsEnabled by viewModel.metricsEnabled.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     // Re-checa as permissões sempre que a tela volta ao foreground (igual ao onboarding).
@@ -130,6 +131,7 @@ fun ProfileScreen(
         currencyPreference = currencyPreference,
         notificationsEnabled = notificationsEnabled,
         nudgesEnabled = nudgesEnabled,
+        metricsEnabled = metricsEnabled,
         onRequestPermission = ::requestPermission,
         onOpenHistory = onOpenHistory,
         onThemeChange = viewModel::setTheme,
@@ -137,6 +139,7 @@ fun ProfileScreen(
         onCurrencyChange = viewModel::setCurrencyPreference,
         onNotificationsEnabledChange = viewModel::setNotificationsEnabled,
         onNudgesEnabledChange = viewModel::setNudgesEnabled,
+        onMetricsEnabledChange = viewModel::setMetricsEnabled,
         onResetAllData = viewModel::resetAllData,
         modifier = modifier,
     )
@@ -151,6 +154,7 @@ private fun ProfileScreenContent(
     currencyPreference: CurrencyPreference,
     notificationsEnabled: Boolean,
     nudgesEnabled: Boolean,
+    metricsEnabled: Boolean,
     onRequestPermission: (AppPermission) -> Unit,
     onOpenHistory: () -> Unit,
     onThemeChange: (AppTheme) -> Unit,
@@ -158,6 +162,7 @@ private fun ProfileScreenContent(
     onCurrencyChange: (CurrencyPreference) -> Unit,
     onNotificationsEnabledChange: (Boolean) -> Unit,
     onNudgesEnabledChange: (Boolean) -> Unit,
+    onMetricsEnabledChange: (Boolean) -> Unit,
     onResetAllData: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -351,6 +356,13 @@ private fun ProfileScreenContent(
                     description = stringResource(R.string.pref_nudges_desc),
                     checked = nudgesEnabled,
                     onCheckedChange = onNudgesEnabledChange,
+                )
+                SettingSwitchRow(
+                    icon = Icons.Filled.QueryStats,
+                    title = stringResource(R.string.pref_metrics),
+                    description = stringResource(R.string.pref_metrics_desc),
+                    checked = metricsEnabled,
+                    onCheckedChange = onMetricsEnabledChange,
                 )
                 SettingRow(
                     icon = Icons.Filled.History,
@@ -794,6 +806,7 @@ private fun ProfileScreenPreview() {
             currencyPreference = CurrencyPreference.SYSTEM,
             notificationsEnabled = true,
             nudgesEnabled = true,
+            metricsEnabled = true,
             onRequestPermission = {},
             onOpenHistory = {},
             onThemeChange = {},
@@ -801,6 +814,7 @@ private fun ProfileScreenPreview() {
             onCurrencyChange = {},
             onNotificationsEnabledChange = {},
             onNudgesEnabledChange = {},
+            onMetricsEnabledChange = {},
             onResetAllData = {},
         )
     }

@@ -3,6 +3,7 @@ package com.dollarblock.data.repository
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.dollarblock.core.analytics.LogcatAnalytics
 import com.dollarblock.data.local.db.DollarBlockDatabase
 import com.dollarblock.data.usage.UsageStatsProvider
 import com.dollarblock.domain.model.LedgerEvent
@@ -36,7 +37,7 @@ class LedgerRecordingIntegrationTest {
         db = Room.inMemoryDatabaseBuilder(context, DollarBlockDatabase::class.java)
             .allowMainThreadQueries()
             .build()
-        ledger = LedgerRepositoryImpl(db.ledgerDao())
+        ledger = LedgerRepositoryImpl(db.ledgerDao(), LogcatAnalytics())
         repository = MonitoredAppRepositoryImpl(
             monitoredAppDao = db.monitoredAppDao(),
             dailyUsageDao = db.dailyUsageDao(),

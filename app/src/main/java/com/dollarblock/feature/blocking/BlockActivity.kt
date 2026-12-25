@@ -41,6 +41,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.lifecycleScope
 import com.dollarblock.BuildConfig
 import com.dollarblock.R
+import com.dollarblock.core.analytics.Analytics
+import com.dollarblock.core.analytics.AnalyticsEvent
+import com.dollarblock.core.analytics.AnalyticsScreen
+import com.dollarblock.core.analytics.DayPassKind
 import com.dollarblock.core.designsystem.DollarBlockTheme
 import com.dollarblock.core.designsystem.components.DollarBlockDialog
 import com.dollarblock.core.navigation.AppLaunchRequest
@@ -127,6 +131,9 @@ class BlockActivity : AppCompatActivity() {
     @Inject
     lateinit var ledgerRepository: LedgerRepository
 
+    @Inject
+    lateinit var analytics: Analytics
+
     /** A estatística desta abertura (E27); null até os dados chegarem, depois do 1º frame. */
     private val blockStat = MutableStateFlow<BlockStatShown?>(null)
 
@@ -157,6 +164,9 @@ class BlockActivity : AppCompatActivity() {
     private var appLabel: String = ""
     private var scene: BlockScene = BlockScene.A_MASCOT
     private var sceneStartAtSeconds: Float = 0f
+
+    /** Esta abertura ainda não entrou nas métricas (E22). */
+    private var blockShownPending = false
 
     /**
      * Estado da cobrança (pronto / em andamento / cortesia disponível). As transições são
@@ -304,8 +314,19 @@ class BlockActivity : AppCompatActivity() {
         val forced = if (BuildConfig.DEBUG) BlockScene.fromExtra(intent.getStringExtra(EXTRA_SCENE)) else null
         val now = SystemClock.elapsedRealtime()
         val pick = BlockSceneRotation.next(targetPackage, now, Random.Default, forced)
+        // Re-afirmar o bloqueio recria a tela; só a abertura de verdade conta.
+        blockShownPending = pick.startedAtMs == now
         scene = pick.scene
         sceneStartAtSeconds = (now - pick.startedAtMs) / 1000f
+    }
+
+    /** Métrica (E22) contada no resume: o Firebase recusa tela registrada antes disso. */
+    override fun onResume() {
+        super.onResume()
+        if (!blockShownPending) return
+        blockShownPending = false
+        analytics.log(AnalyticsEvent.ScreenView(AnalyticsScreen.BLOCK))
+        analytics.log(AnalyticsEvent.BlockShown)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -453,6 +474,7 @@ class BlockActivity : AppCompatActivity() {
      * histórico deixar claro que nada foi cobrado.
      */
     private fun onCourtesyUnlock() {
+        analytics.log(AnalyticsEvent.DayPassGranted(DayPassKind.COURTESY))
         onPaymentEvent(PaymentEvent.Completed)
         if (targetPackage.isNotEmpty()) {
             blockPreferences.grantUnlockForToday(targetPackage)
@@ -471,6 +493,7 @@ class BlockActivity : AppCompatActivity() {
     }
 
     private fun onPaymentSuccess(method: String) {
+        analytics.log(AnalyticsEvent.DayPassGranted(DayPassKind.PAID))
         onPaymentEvent(PaymentEvent.Completed)
         if (targetPackage.isNotEmpty()) {
             blockPreferences.grantUnlockForToday(targetPackage)

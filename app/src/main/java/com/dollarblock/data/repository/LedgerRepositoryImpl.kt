@@ -1,6 +1,8 @@
 package com.dollarblock.data.repository
 
 import android.util.Log
+import com.dollarblock.core.analytics.Analytics
+import com.dollarblock.core.analytics.analyticsEventFor
 import com.dollarblock.data.local.db.dao.LedgerDao
 import com.dollarblock.data.local.db.entity.LedgerEventEntity
 import com.dollarblock.domain.ledger.ConfigTimeline
@@ -24,6 +26,7 @@ import javax.inject.Singleton
 @Singleton
 class LedgerRepositoryImpl @Inject constructor(
     private val ledgerDao: LedgerDao,
+    private val analytics: Analytics,
 ) : LedgerRepository {
 
     /** Escopo das escritas "dispare e esqueça" ([post]): não morre com a tela que pediu. */
@@ -65,6 +68,8 @@ class LedgerRepositoryImpl @Inject constructor(
         )
         ledgerDao.insert(LedgerEventEntity.from(event))
         Log.d(TAG, "ledger: $type pkg=$packageName $oldValue -> $newValue src=$source")
+        // Métrica (E22): só a categoria da ação, nunca o app nem os valores.
+        analyticsEventFor(type, oldValue, newValue)?.let(analytics::log)
     }
 
     override fun post(

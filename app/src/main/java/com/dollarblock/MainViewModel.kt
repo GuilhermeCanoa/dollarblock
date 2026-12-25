@@ -2,18 +2,25 @@ package com.dollarblock
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dollarblock.core.analytics.Analytics
+import com.dollarblock.core.analytics.AnalyticsConsent
+import com.dollarblock.core.analytics.AnalyticsEvent
+import com.dollarblock.core.analytics.AnalyticsScreen
 import com.dollarblock.data.apps.InstalledAppsProvider
 import com.dollarblock.data.local.prefs.AppTheme
 import com.dollarblock.data.local.prefs.PermissionNagPreferences
 import com.dollarblock.data.local.prefs.ThemePreferences
 import com.dollarblock.data.permissions.AppPermission
 import com.dollarblock.data.permissions.PermissionsProvider
+import com.dollarblock.domain.repository.MonitoredAppRepository
 import com.dollarblock.service.monitoring.GuardWatcher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.time.LocalDate
@@ -27,6 +34,9 @@ class MainViewModel @Inject constructor(
     private val permissionNagPreferences: PermissionNagPreferences,
     installedAppsProvider: InstalledAppsProvider,
     private val guardWatcher: GuardWatcher,
+    private val analytics: Analytics,
+    private val analyticsConsent: AnalyticsConsent,
+    monitoredAppRepository: MonitoredAppRepository,
 ) : ViewModel() {
     val theme: StateFlow<AppTheme?> = themePreferences.theme
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -37,7 +47,27 @@ class MainViewModel @Inject constructor(
         // aba Apps só começava esse trabalho quando o usuário já estava olhando
         // pra tela vazia.
         viewModelScope.launch { installedAppsProvider.getLaunchableApps() }
+        viewModelScope.launch {
+            monitoredAppRepository.observeMonitoredAppsUsage()
+                .map { apps -> apps.count { it.isMonitored } }
+                .distinctUntilChanged()
+                .collect(analytics::setMonitoredApps)
+        }
     }
+
+    /** Aviso das métricas (E22) para quem já usava o app e não passa pelo onboarding. Null = lendo. */
+    val metricsNoticeShown: StateFlow<Boolean?> = analyticsConsent.noticeShown
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Resposta ao aviso. A escolha é gravada antes de liberar o envio. */
+    fun answerMetricsNotice(keepEnabled: Boolean) {
+        viewModelScope.launch {
+            if (!keepEnabled) analyticsConsent.setEnabled(false)
+            analyticsConsent.markNoticeShown()
+        }
+    }
+
+    fun onScreenShown(screen: AnalyticsScreen) = analytics.log(AnalyticsEvent.ScreenView(screen))
 
     private val _missingPermissionsNag = MutableStateFlow<List<AppPermission>?>(null)
 

@@ -6,6 +6,13 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.google.services) apply false
+}
+
+// Métricas de uso (E22). O google-services.json fica fora do git (repositório público): sem ele o
+// projeto compila igual, só não envia nada. O pre-release-check.sh exige o arquivo para liberar versão.
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.google.services.get().pluginId)
 }
 
 val localProps = Properties().apply {
@@ -21,8 +28,8 @@ android {
         applicationId = "com.dollarblock"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "1.2.1"
+        versionCode = 18
+        versionName = "1.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
@@ -76,10 +83,6 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
     buildFeatures {
         compose = true
         buildConfig = true
@@ -90,6 +93,12 @@ android {
             // Necessário para o Robolectric resolver recursos/manifesto nos testes de DAO Room.
             isIncludeAndroidResources = true
         }
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
@@ -142,6 +151,10 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
+
+    // Métricas de uso (E22)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
 
     // DataStore — preferências (apps bloqueados)
     implementation(libs.androidx.datastore.preferences)

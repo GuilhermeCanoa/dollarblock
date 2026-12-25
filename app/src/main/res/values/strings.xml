@@ -259,17 +259,19 @@
     <string name="profile_permissions">Permissions</string>
     <string name="profile_preferences">Preferences</string>
 
-    <!-- Banking secrecy: data never leaves the device (no server, account or tracker) -->
+    <!-- Banking secrecy: usage data never leaves the device; app metrics (E22) can be turned off -->
     <string name="privacy_title">Banking secrecy</string>
-    <string name="privacy_row_desc">Your data never goes through us</string>
+    <string name="privacy_row_desc">What you use never goes through us</string>
     <string name="privacy_dialog_title">Your statement never goes through us</string>
-    <string name="privacy_dialog_body">DollarBlock has no server to keep your data on. No account, no login, no name, email or phone number, and no ad or analytics tracker.
+    <string name="privacy_dialog_body">DollarBlock has no server to keep your data on. No account, no login, no name, email or phone number, and no ads.
 
 How long you use each app, the limits you set, every change you made to them and the receipts for every block and unlock stay on your phone. If Google backup is on, an encrypted copy also goes to your own Google account. That copy is what brings your history back if you reinstall the app.
 
+To see which parts of the app work, it sends usage metrics to Google Analytics: screens opened and actions such as setting a limit, seeing a block or buying the pass, tied to an install code, with technical data about the phone and approximate region. Never which apps you use or limit, how many minutes, your salary or anything on your screen. Turn it off under Preferences, in Profile.
+
 The day pass is charged by Google Play. DollarBlock never sees your card — it only gets a \"paid\".
 
-To erase everything, use \"Erase my data\" right here in Profile. The backup copy is replaced by the empty one on the next Android backup. No copy of ours is left anywhere, because there never was one.</string>
+To erase everything, use \"Erase my data\" right here in Profile. The backup copy is replaced by the empty one on the next Android backup. Metrics already sent stay with Google until they expire, no longer linked to this install.</string>
     <string name="privacy_payment_note">Charged by Google Play. DollarBlock never sees your card.</string>
 
     <string name="perm_usage">Usage Access</string>
@@ -536,6 +538,13 @@ To erase everything, use \"Erase my data\" right here in Profile. The backup cop
     <string name="nudge_channel_name">Manager\'s reminders</string>
     <string name="nudge_channel_desc">What your screen time is costing you (at most 1 a day)</string>
     <string name="pref_nudges">Manager\'s reminders</string>
+    <string name="pref_metrics">Usage metrics</string>
+    <string name="pref_metrics_desc">Screens and actions in DollarBlock. Never which apps you use, or for how long</string>
+    <string name="metrics_onboarding_notice">DollarBlock sends metrics on how it is used, never which apps you use. Turn it off anytime in Profile.</string>
+    <string name="metrics_notice_title">The manager now keeps notes</string>
+    <string name="metrics_notice_body">To find out what works, DollarBlock now sends usage metrics to Google Analytics: screens opened and actions such as setting a limit or seeing a block.\n\nNever which apps you use, how many minutes, or anything on your screen. You can change this in Profile, under Preferences.</string>
+    <string name="metrics_notice_ok">Understood</string>
+    <string name="metrics_notice_off">Turn off metrics</string>
     <string name="pref_nudges_desc">What your screen time is costing you (at most 1 a day)</string>
     <string name="nudge_title_session">Open tab: %1$s</string>
     <string name="nudge_title_projection">Statement forecast: %1$s</string>

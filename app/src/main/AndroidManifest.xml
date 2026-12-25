@@ -15,6 +15,11 @@
     <!-- Notificações (Android 13+): avisos de limite e serviço de monitoramento. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Métricas de uso (E22): o Firebase traz permissões de anúncio que o app não usa. -->
+    <uses-permission android:name="com.google.android.gms.permission.AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_AD_ID" tools:node="remove" />
+    <uses-permission android:name="android.permission.ACCESS_ADSERVICES_ATTRIBUTION" tools:node="remove" />
+
     <!-- Visibilidade de pacotes (Android 11+): enxergar apps lançáveis para o seletor. -->
     <queries>
         <intent>
@@ -46,6 +51,14 @@
                 android:name="autoStoreLocales"
                 android:value="true" />
         </service>
+
+        <!-- Métricas de uso (E22): nada é enviado antes de o AnalyticsConsent ligar; sem ID de
+             publicidade, sem ANDROID_ID, sem anúncio personalizado, sem nome de Activity. -->
+        <meta-data android:name="firebase_analytics_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_adid_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_ssaid_collection_enabled" android:value="false" />
+        <meta-data android:name="google_analytics_default_allow_ad_personalization_signals" android:value="false" />
+        <meta-data android:name="google_analytics_automatic_screen_reporting_enabled" android:value="false" />
 
         <!-- Habilita a Google Pay API. -->
         <meta-data

@@ -2,8 +2,8 @@
 
 Documento único com **(1)** a política de privacidade pronta para publicar e **(2)** o
 conteúdo exato para cada formulário do Google Play Console, montado para maximizar as
-chances de aprovação. O ponto forte do DollarBlock na revisão é real: **os dados de uso
-nunca saem do aparelho** e a permissão de Acessibilidade tem um propósito único e honesto
+chances de aprovação. O ponto forte do DollarBlock na revisão é real: **quais apps a pessoa usa
+e por quanto tempo nunca saem do aparelho** (desde a 1.3.0 saem métricas do próprio app, E22) e a permissão de Acessibilidade tem um propósito único e honesto
 (bloquear apps quando o limite é atingido). Este documento explica como comunicar isso.
 
 > `applicationId`: `com.dollarblock` · `versionName` 0.1.0 · público-alvo inicial: Brasil (BRL).
@@ -48,7 +48,8 @@ que fica no seu aparelho, o que é enviado para fora e por quê.
   em cada app, os limites que você define e o seu histórico de bloqueios **nunca são
   enviados para nossos servidores nem para terceiros.**
 - **Não temos conta, login, cadastro nem coleta de e-mail, nome ou telefone.**
-- Não enviamos nenhum dado seu para servidores nossos. O pagamento opcional do "passe do
+- O app envia **métricas de como ele próprio é usado** ao Google Analytics, e você pode desligar (seção 4-A).
+- Não temos servidor próprio. O pagamento opcional do "passe do
   dia" é processado pelo próprio **Google Play** (compra no app), sem passar por nós.
 
 #### 2. Dados que o aplicativo acessa **e mantém apenas no seu aparelho**
@@ -67,7 +68,8 @@ tudo em Perfil → "Apagar meus dados":
 - **Eventos de bloqueio e desbloqueio** (histórico/extrato).
 - **Preferências** (tema, idioma, salário de referência para o "taxímetro").
 
-Esses dados **não** são transmitidos, vendidos, compartilhados ou usados para publicidade.
+Esses dados **não** são transmitidos, vendidos, compartilhados ou usados para publicidade. As métricas
+da seção 4-A registram só o tipo de ação, sem esses conteúdos.
 Eles são apagados quando você limpa os dados do app ou o desinstala.
 
 #### 3. Uso da permissão de Acessibilidade
@@ -93,6 +95,27 @@ Play Billing), como qualquer compra dentro de aplicativo na Play Store. Nesse fl
 - O tratamento de dados pelo Google Play segue a política de privacidade do Google:
   https://policies.google.com/privacy
 
+#### 4-A. Métricas de uso do aplicativo
+
+O aplicativo envia métricas de como ele próprio é usado ao **Google Analytics for Firebase**, operado
+pelo Google em nosso nome, para sabermos o que funciona e o que melhorar. O envio vem **ligado por
+padrão**, começa só depois do aviso mostrado no app e pode ser desligado a qualquer momento em
+Perfil → Preferências → "Métricas de uso". Base legal: legítimo interesse (LGPD, art. 7º, IX), com
+direito de oposição por essa chave.
+
+- **O que é enviado:** telas do DollarBlock abertas; etapas da configuração inicial; quais das quatro
+  permissões estão ligadas; ações como adicionar um app à conta (sem dizer qual), aumentar ou reduzir um
+  limite (sem o valor), ver a tela de bloqueio, comprar o passe (produto e preço) ou sair sem pagar;
+  mudanças de tema, idioma, moeda e avisos; se há salário definido (sem o valor); e a quantidade de apps monitorados em faixas (1, 2, 3-5, 6+).
+- **Junto vão:** um identificador da instalação gerado pelo Firebase, dados técnicos (modelo, versão do
+  Android e do app, idioma) e a região aproximada, estimada pelo Google a partir do IP.
+- **Nunca enviamos:** nomes dos apps que você usa ou limita, minutos de uso, valores de limites, valor do salário,
+  conteúdo da tela ou dados lidos pelo serviço de Acessibilidade. O ID de publicidade não é coletado e as
+  métricas não são usadas para anúncios.
+- **Retenção:** os dados ficam no Google pelo prazo configurado no Google Analytics e depois são apagados.
+  "Apagar meus dados" e desligar as métricas trocam o identificador da instalação.
+- Política do Google: https://policies.google.com/privacy
+
 #### 5. Permissões e por que são solicitadas
 
 - **Acesso de uso (Usage Access):** medir o tempo de uso dos apps monitorados. Essencial.
@@ -103,7 +126,7 @@ Play Billing), como qualquer compra dentro de aplicativo na Play Store. Nesse fl
 - **Notificações:** avisar sobre limites e o status do monitoramento. Opcional.
 
 Você pode revogar qualquer permissão a qualquer momento nas configurações do Android. Sem
-elas, as funções correspondentes deixam de operar, mas o app não coleta nada em troca.
+elas, as funções correspondentes deixam de operar.
 
 #### 6. Crianças
 
@@ -112,9 +135,10 @@ crianças.
 
 #### 7. Seus direitos
 
-Como não mantemos dados pessoais seus em nossos servidores, não há dados pessoais para
-solicitar, corrigir ou excluir do nosso lado. Todos os dados de uso ficam no seu aparelho e
-estão sob seu controle: basta limpar os dados do app ou desinstalá-lo.
+Seu uso de aplicativos fica no aparelho, sob seu controle: use Perfil → "Apagar meus dados", limpe os
+dados do app ou desinstale-o. Para se opor às métricas, desligue-as em Perfil → Preferências. Para pedir
+acesso ou exclusão de métricas já enviadas, escreva para o contato abaixo; como elas não têm nome nem
+e-mail, podemos precisar de informações para localizá-las.
 
 #### 8. Alterações nesta política
 
@@ -128,6 +152,22 @@ Dúvidas sobre privacidade: ⟨seu-email-de-contato⟩
 ---
 
 ## 2. Formulário "Segurança dos dados" (Data Safety) — respostas
+
+> **Desde a 1.3.0 (E22) valem estas respostas; onde o texto abaixo divergir, vale esta tabela.**
+>
+> - Coleta ou compartilha dados? **Sim, coleta.** Compartilha? **Não** (Google Analytics como prestador
+>   de serviço; não ligar Google Signals, Google Ads nem compartilhamento de dados no GA4).
+> - Criptografado em trânsito? **Sim.** O usuário pode pedir exclusão? **Sim**, pelo e-mail de contato.
+>
+> | Tipo de dado | Coletado | Opcional? | Finalidade |
+> |---|---|---|---|
+> | Atividade no app › Interações com o app | Sim | Sim (pode desligar) | Análise |
+> | IDs do dispositivo ou outros (ID de instalação do Firebase) | Sim | Sim | Análise |
+> | Informações financeiras › Histórico de compras (passe: produto e preço) | Sim | Sim | Análise |
+> | Local › Local aproximado (região estimada pelo IP) | Sim | Sim | Análise |
+> | Atividade no app › Apps instalados / outras ações | Não | — | — |
+>
+> **ID de publicidade:** o app **não usa** (`AD_ID` removido do manifesto).
 
 No Play Console: **Política do app › Segurança dos dados.** Responda exatamente assim (as
 respostas refletem que o app não envia dados pessoais para servidores).
@@ -229,7 +269,7 @@ e deixe o link pronto para colar no formulário.
 >
 > **Você no controle, sempre.** O DollarBlock não sequestra o seu celular. Você pode
 > desativar, pausar ou desinstalar quando quiser, sem pagar nada. Seus dados de uso ficam no
-> seu aparelho — não enviamos nada para lugar nenhum.
+> seu aparelho. O app envia só métricas de como ele próprio é usado, e dá para desligar.
 >
 > **Sobre a permissão de Acessibilidade:** para travar o app certo no momento certo, o
 > DollarBlock usa o serviço de Acessibilidade do Android (AccessibilityService) com uma

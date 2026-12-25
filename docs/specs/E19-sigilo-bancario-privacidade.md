@@ -43,6 +43,14 @@ em nuvem do Google foi desligado — sem isso "não sai do seu celular" seria fa
   literalmente verdadeiros.
 - R4: Strings en + pt na voz da casa (sem emoji, sem exclamação).
 
+## Revisão pelo E22 (2026-12-24)
+
+- **Continua verdade:** sem servidor próprio, conta, login, nome, e-mail ou telefone. Quais apps a
+  pessoa usa, minutos, limites, salário e extrato não são enviados. Nada da Acessibilidade sai.
+- **Deixou de ser verdade:** "não tem rastreador de estatísticas" e "seus dados não saem do seu
+  celular" como frase absoluta. O app envia métricas de uso ao Google Analytics, com opção de
+  desligar. O selo "Nenhum dado coletado" some da Play Store.
+
 ## Tarefas
 
 - [x] T1: Strings `privacy_*` (en/pt).

@@ -4,6 +4,10 @@ import android.content.Context
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.dollarblock.core.analytics.Analytics
+import com.dollarblock.core.analytics.AnalyticsConsent
+import com.dollarblock.core.analytics.AnalyticsEvent
+import com.dollarblock.core.analytics.AnalyticsOnboardingStep
 import com.dollarblock.data.apps.InstalledAppsProvider
 import com.dollarblock.data.local.prefs.OnboardingPreferences
 import com.dollarblock.data.permissions.AppPermission
@@ -40,6 +44,8 @@ class OnboardingViewModel @Inject constructor(
     private val onboardingPreferences: OnboardingPreferences,
     private val usageStatsProvider: UsageStatsProvider,
     private val installedAppsProvider: InstalledAppsProvider,
+    private val analytics: Analytics,
+    private val analyticsConsent: AnalyticsConsent,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
 
@@ -97,7 +103,12 @@ class OnboardingViewModel @Inject constructor(
     }
 
     fun recheckPermissions() {
-        _permissionsState.value = permissions.currentState()
+        val before = _permissionsState.value
+        val now = permissions.currentState()
+        _permissionsState.value = now
+        AppPermission.entries
+            .filter { now.isGranted(it) && !before.isGranted(it) }
+            .forEach { analytics.log(AnalyticsEvent.PermissionGranted(it)) }
     }
 
     fun intentFor(permission: AppPermission) = when (permission) {
@@ -107,7 +118,17 @@ class OnboardingViewModel @Inject constructor(
         AppPermission.NOTIFICATIONS -> null
     }
 
+    /** Página à vista. A entrada mostra o aviso das métricas (E22): é ela que libera o envio. */
+    fun onPageShown(page: OnboardingPage) {
+        viewModelScope.launch {
+            if (page == OnboardingPage.Entry) analyticsConsent.markNoticeShown()
+            analytics.log(AnalyticsEvent.OnboardingStep(page.analyticsStep()))
+        }
+    }
+
     fun completeOnboarding() {
+        val requiredOk = missingRequiredPermissions(permissions.currentState()).isEmpty()
+        analytics.log(AnalyticsEvent.OnboardingCompleted(requiredOk))
         viewModelScope.launch { onboardingPreferences.setCompleted() }
     }
 
@@ -117,6 +138,14 @@ class OnboardingViewModel @Inject constructor(
         val minutes = totalMinutes % 60
         return if (hours > 0) "${hours}h ${minutes}m" else "${minutes}m"
     }
+}
+
+private fun OnboardingPage.analyticsStep(): AnalyticsOnboardingStep = when (this) {
+    OnboardingPage.Entry -> AnalyticsOnboardingStep.ENTRY
+    OnboardingPage.Contract -> AnalyticsOnboardingStep.CONTRACT
+    OnboardingPage.Measurement -> AnalyticsOnboardingStep.MEASUREMENT
+    OnboardingPage.Lock -> AnalyticsOnboardingStep.LOCK
+    is OnboardingPage.FinalSettings -> AnalyticsOnboardingStep.FINAL_SETTINGS
 }
 
 private const val SETTINGS_PACKAGE = "com.android.settings"

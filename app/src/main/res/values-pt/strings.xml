@@ -280,17 +280,19 @@
     <string name="profile_permissions">Permissões</string>
     <string name="profile_preferences">Preferências</string>
 
-    <!-- Sigilo bancário: os dados não saem do aparelho (sem servidor, conta ou rastreador) -->
+    <!-- Sigilo bancário: os dados de uso não saem do aparelho; as métricas do app (E22) podem ser desligadas -->
     <string name="privacy_title">Sigilo bancário</string>
-    <string name="privacy_row_desc">Seus dados não passam por nós</string>
+    <string name="privacy_row_desc">O que você usa não passa por nós</string>
     <string name="privacy_dialog_title">Seu extrato não passa por nós</string>
-    <string name="privacy_dialog_body">O DollarBlock não tem servidor para guardar os seus dados. Não tem conta, não tem login, não pede nome, e-mail nem telefone e não tem rastreador de anúncios nem de estatísticas.
+    <string name="privacy_dialog_body">O DollarBlock não tem servidor para guardar os seus dados. Não tem conta, não tem login, não pede nome, e-mail nem telefone e não tem anúncios.
 
 O tempo de uso de cada app, os limites que você definiu, cada mudança que fez neles e os recibos de bloqueio e resgate ficam no seu celular. Se o backup do Google estiver ligado, vai também uma cópia criptografada para a sua própria conta Google. É ela que traz o seu histórico de volta se você reinstalar o app.
 
+Para saber o que funciona, o app envia métricas de uso ao Google Analytics: telas abertas e ações como definir um limite, ver um bloqueio ou comprar o passe, ligadas a um código da instalação, com dados técnicos do aparelho e região aproximada. Nunca quais apps você usa ou limita, quantos minutos, o seu salário nem o que aparece na tela. Dá para desligar em Preferências, no Perfil.
+
 O passe do dia é cobrado pelo Google Play. O DollarBlock não vê o seu cartão — só recebe o \"pago\".
 
-Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup é trocada pela versão vazia no próximo backup do Android. Não sobra cópia nossa em lugar nenhum, porque nunca houve uma.</string>
+Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup é trocada pela versão vazia no próximo backup do Android. As métricas já enviadas ficam no Google até vencerem, sem ligação com esta instalação.</string>
     <string name="privacy_payment_note">Cobrança feita pelo Google Play. O DollarBlock não vê o seu cartão.</string>
 
     <string name="perm_usage">Acesso de uso</string>
@@ -558,6 +560,13 @@ Para apagar tudo, use \"Apagar meus dados\" aqui no Perfil. A cópia do backup �
     <string name="nudge_channel_name">Cobranças do gerente</string>
     <string name="nudge_channel_desc">Lembretes do que o tempo de tela está custando (no máximo 1 por dia)</string>
     <string name="pref_nudges">Cobranças do gerente</string>
+    <string name="pref_metrics">Métricas de uso</string>
+    <string name="pref_metrics_desc">Telas e ações no DollarBlock. Nunca quais apps você usa, nem por quanto tempo</string>
+    <string name="metrics_onboarding_notice">O DollarBlock envia métricas de como ele é usado, nunca quais apps você usa. Desligue quando quiser no Perfil.</string>
+    <string name="metrics_notice_title">O gerente agora toma notas</string>
+    <string name="metrics_notice_body">Para saber o que funciona, o DollarBlock passou a enviar métricas de uso ao Google Analytics: telas abertas e ações como definir um limite ou ver um bloqueio.\n\nNunca quais apps você usa, quantos minutos, nem o que aparece na tela. Dá para mudar no Perfil, em Preferências.</string>
+    <string name="metrics_notice_ok">Entendi</string>
+    <string name="metrics_notice_off">Desligar métricas</string>
     <string name="pref_nudges_desc">Lembretes do que o tempo de tela está custando (no máximo 1 por dia)</string>
     <string name="nudge_title_session">Conta em aberto: %1$s</string>
     <string name="nudge_title_projection">Projeção do extrato: %1$s</string>
